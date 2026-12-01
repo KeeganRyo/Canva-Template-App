@@ -1,4 +1,4 @@
-import type { FontKey } from './render/fonts';
+import type { FontKey, WmFontKey } from './render/fonts';
 import type { TemplateId } from './render/templates';
 
 export interface Listing {
@@ -25,6 +25,7 @@ export interface Settings {
   size: SizeKey;
   watermark: string;
   wmPos: WmPos;
+  wmFont: WmFontKey | 'auto';
   template: TemplateId;
   font: FontKey | 'auto';
   harga: HargaFormat;
@@ -60,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   size: '3:4',
   watermark: '@live_property',
   wmPos: 'pojok',
+  wmFont: 'auto',
   template: 'signature',
   font: 'auto',
   harga: 'lengkap',

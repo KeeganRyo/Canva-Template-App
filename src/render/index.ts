@@ -1,11 +1,11 @@
 import type { Listing, Settings, SizeKey } from '../types';
 import type { Rect, Src } from './draw';
-import { FONTS } from './fonts';
+import { FONTS, WM_FONTS } from './fonts';
 import { buildModel } from './model';
 import { TEMPLATES } from './templates';
 
 export { coverRect, srcSize, type Rect, type Src } from './draw';
-export { FONTS, loadAllFonts, type FontKey } from './fonts';
+export { FONTS, loadAllFonts, WM_FONTS, type FontKey, type WmFontKey } from './fonts';
 export { autoLabel, formatHarga } from './model';
 export { TEMPLATES, TEMPLATE_LIST, type TemplateId } from './templates';
 
@@ -55,7 +55,11 @@ export function renderSlide(ctx: CanvasRenderingContext2D, src: Src, o: RenderOp
     { src, fx: o.fx, fy: o.fy, index: o.index, total: o.total },
     buildModel(o.listing, o.settings.harga),
     ft,
-    { text: o.settings.watermark.trim(), pos: o.settings.wmPos },
+    {
+      text: o.settings.watermark.trim(),
+      pos: o.settings.wmPos,
+      face: o.settings.wmFont && o.settings.wmFont !== 'auto' ? WM_FONTS[o.settings.wmFont]?.face ?? null : null,
+    },
   );
   ctx.restore();
   return rect;

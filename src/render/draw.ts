@@ -1,4 +1,5 @@
 import type { SizeKey, WmPos } from '../types';
+import type { FontPair, WmFace } from './fonts';
 import type { Spec } from './model';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -33,6 +34,17 @@ export interface Slide {
 export interface Watermark {
   text: string;
   pos: WmPos;
+  face: WmFace | null; // null = ikut font template
+}
+
+/** Font watermark yang dipakai: pilihan pengguna, atau font teks kecil template. */
+export function wmFace(wm: Watermark, ft: FontPair): WmFace {
+  return wm.face ?? { family: ft.body, weight: 600, style: 'normal', scale: 1, track: 1 };
+}
+
+export function setWmFont(ctx: Ctx, face: WmFace, size: number, s: number) {
+  ctx.font = `${face.style} ${face.weight} ${size * face.scale}px ${face.family}`;
+  spacing(ctx, face.track * s);
 }
 
 export function srcSize(src: Src) {
@@ -152,13 +164,12 @@ export function cornerWatermark(
   x: number,
   y: number,
   s: number,
-  family: string,
+  face: WmFace,
   opts: { align?: CanvasTextAlign; baseline?: CanvasTextBaseline; color?: string; shadow?: boolean; size?: number } = {},
 ) {
   if (!text) return;
   ctx.save();
-  setFont(ctx, 600, (opts.size ?? 30) * s, family);
-  spacing(ctx, 1 * s);
+  setWmFont(ctx, face, (opts.size ?? 30) * s, s);
   ctx.textAlign = opts.align ?? 'right';
   ctx.textBaseline = opts.baseline ?? 'alphabetic';
   ctx.fillStyle = opts.color ?? 'rgba(255,255,255,0.92)';
@@ -171,11 +182,15 @@ export function cornerWatermark(
 }
 
 /** Watermark besar transparan di tengah area foto. */
-export function centerWatermark(ctx: Ctx, text: string, r: Rect, s: number, family: string) {
+export function centerWatermark(ctx: Ctx, text: string, r: Rect, s: number, face: WmFace) {
   if (!text) return;
   ctx.save();
-  spacing(ctx, 2 * s);
-  fitFont(ctx, text, 600, family, 56 * s, 20 * s, r.w * 0.8);
+  let size = 56 * s;
+  setWmFont(ctx, face, size, s);
+  while (size > 20 * s && ctx.measureText(text).width > r.w * 0.8) {
+    size -= 1;
+    setWmFont(ctx, face, size, s);
+  }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(255,255,255,0.42)';

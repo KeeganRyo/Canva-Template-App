@@ -1,4 +1,6 @@
 import {
+  wmFace,
+  setWmFont,
   centerWatermark,
   cornerWatermark,
   drawPhoto,
@@ -16,11 +18,21 @@ import {
   type Slide,
   type Watermark,
 } from './draw';
-import type { FontKey, FontPair } from './fonts';
+import type { FontKey, FontPair, WmFace } from './fonts';
 import type { Model } from './model';
-import { hairline, noir, prestige } from './elegant';
+import { hairline, noir, prestige, tail } from './elegant';
+import { atelier, cartouche, ivory, serenade } from './elegant2';
 
-export type TemplateId = 'signature' | 'prestige' | 'hairline' | 'noir' | 'elegan' | 'minimal' | 'bold' | 'frame';
+export type TemplateId =
+  | 'signature'
+  | 'prestige'
+  | 'hairline'
+  | 'noir'
+  | 'cartouche'
+  | 'ivory'
+  | 'atelier'
+  | 'serenade'
+  | 'elegan' | 'minimal' | 'bold' | 'frame';
 
 export interface Template {
   id: TemplateId;
@@ -34,7 +46,7 @@ export interface Template {
 /** Jarak antarbaris judul huruf campuran (kecil-besar). */
 const lineH = (ft: FontPair, fs: number) => fs * (ft.condensed ? 1.0 : ft.lh ?? 1.12);
 /** Jarak antarbaris judul huruf KAPITAL semua (tanpa ekor huruf kecil, bisa lebih rapat). */
-const lineHCaps = (ft: FontPair, fs: number) => fs * (ft.condensed ? 0.98 : 1.1);
+const lineHCaps = (ft: FontPair, fs: number) => (ft.script ? lineH(ft, fs) : fs * (ft.condensed ? 0.98 : 1.1));
 const capH = (fs: number) => fs * 0.74;
 
 /* =====================================================================
@@ -54,8 +66,8 @@ const signature: Template = {
     drawPhoto(ctx, p.src, full, p.fx, p.fy);
 
     if (p.index > 0) {
-      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, ft.body);
-      else cornerWatermark(ctx, wm.text, W - pad, H - f.bottom, s, ft.body, { size: 28 });
+      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, wmFace(wm, ft));
+      else cornerWatermark(ctx, wm.text, W - pad, H - f.bottom, s, wmFace(wm, ft), { size: 28 });
       return full;
     }
 
@@ -74,7 +86,7 @@ const signature: Template = {
     }
     const priceBase = bottom;
 
-    const title = m.title.toUpperCase(); // tampil persis seperti yang diketik (tanpa titik otomatis)
+    const title = ft.script ? m.title : m.title.toUpperCase(); // tanpa titik otomatis; huruf sambung tidak dikapitalkan
     spacing(ctx, 1 * s);
     // Judul dibatasi ±75% lebar agar proporsinya seperti contoh (nama panjang pindah ke 2 baris)
     // Utamakan 1 baris (dikecilkan sampai batas tertentu); nama yang panjang baru dipecah jadi 2 baris.
@@ -85,7 +97,7 @@ const signature: Template = {
       ? { fs: one, lines: [title] }
       : fitLines(ctx, title, ft.dWeight, ft.display, start * 0.9, 40 * s, cw, 3);
     const lh = lineHCaps(ft, fs);
-    const lastBase = priceText ? priceBase - priceSize * 0.74 - 34 * s : bottom;
+    const lastBase = (priceText ? priceBase - priceSize * 0.74 - 34 * s : bottom) - tail(ft, fs);
     const firstBase = lastBase - (lines.length - 1) * lh;
     const titleTop = firstBase - capH(fs);
 
@@ -123,10 +135,10 @@ const signature: Template = {
     spacing(ctx, 0);
 
     if (wm.pos === 'tengah') {
-      centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: g0 + 120 * s }, s, ft.body);
+      centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: g0 + 120 * s }, s, wmFace(wm, ft));
     } else {
       // Kiri atas: kanan atas tertutup penanda "1/10" carousel Instagram, bawah dipakai teks
-      cornerWatermark(ctx, wm.text, pad, f.top + 20 * s, s, ft.body, { align: 'left', baseline: 'middle', size: 28 });
+      cornerWatermark(ctx, wm.text, pad, f.top + 20 * s, s, wmFace(wm, ft), { align: 'left', baseline: 'middle', size: 28 });
     }
     return full;
   },
@@ -149,8 +161,8 @@ const elegan: Template = {
     drawPhoto(ctx, p.src, full, p.fx, p.fy);
 
     if (p.index > 0) {
-      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, ft.body);
-      else cornerWatermark(ctx, wm.text, W - pad, H - f.bottom, s, ft.body);
+      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, wmFace(wm, ft));
+      else cornerWatermark(ctx, wm.text, W - pad, H - f.bottom, s, wmFace(wm, ft));
       return full;
     }
 
@@ -182,7 +194,7 @@ const elegan: Template = {
     spacing(ctx, ft.condensed ? 1 * s : 0); // ukur dengan jarak huruf yang sama seperti saat digambar
     const { fs, lines } = fitLines(ctx, title, ft.dWeight, ft.display, (ft.condensed ? 108 : 80) * s, 40 * s, cw, 3);
     const lh = lineH(ft, fs);
-    const lastBase = cur - fs * 0.18;
+    const lastBase = cur - fs * 0.18 - tail(ft, fs);
     const firstBase = lastBase - (lines.length - 1) * lh;
     const titleTop = firstBase - capH(fs);
     const locBase = titleTop - 26 * s;
@@ -265,8 +277,8 @@ const elegan: Template = {
     }
     spacing(ctx, 0);
 
-    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: overlayTop + 120 * s }, s, ft.body);
-    else cornerWatermark(ctx, wm.text, W - pad, f.top + 25 * s, s, ft.body, { baseline: 'middle' });
+    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: overlayTop + 120 * s }, s, wmFace(wm, ft));
+    else cornerWatermark(ctx, wm.text, W - pad, f.top + 25 * s, s, wmFace(wm, ft), { baseline: 'middle' });
     return full;
   },
 };
@@ -290,8 +302,8 @@ const minimal: Template = {
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, W, H);
       drawPhoto(ctx, p.src, full, p.fx, p.fy);
-      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, ft.body);
-      else cornerWatermark(ctx, wm.text, W - pad, H - f.bottom, s, ft.body);
+      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, wmFace(wm, ft));
+      else cornerWatermark(ctx, wm.text, W - pad, H - f.bottom, s, wmFace(wm, ft));
       return full;
     }
 
@@ -311,7 +323,7 @@ const minimal: Template = {
     spacing(ctx, ft.condensed ? 1 * s : 0);
     const { fs, lines } = fitLines(ctx, title, ft.dWeight, ft.display, (ft.condensed ? 88 : 60) * s, 34 * s, cw, 3);
     const lh = lineH(ft, fs);
-    const titleH = capH(fs) + (lines.length - 1) * lh + fs * 0.2;
+    const titleH = capH(fs) + (lines.length - 1) * lh + fs * 0.2 + tail(ft, fs);
 
     const sub = [m.location, ...m.tags].filter(Boolean).join('  ·  ');
     const subGap = sub ? 18 * s : 0;
@@ -395,8 +407,8 @@ const minimal: Template = {
       });
     }
 
-    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, photo, s, ft.body);
-    else cornerWatermark(ctx, wm.text, W - pad, panelTop - pad, s, ft.body);
+    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, photo, s, wmFace(wm, ft));
+    else cornerWatermark(ctx, wm.text, W - pad, panelTop - pad, s, wmFace(wm, ft));
     return photo;
   },
 };
@@ -419,14 +431,14 @@ const bold: Template = {
     drawPhoto(ctx, p.src, full, p.fx, p.fy);
 
     if (p.index > 0) {
-      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, ft.body);
-      else yellowTab(ctx, wm.text, W - pad, H - f.bottom, s, ft.body, Y, D);
+      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, wmFace(wm, ft));
+      else yellowTab(ctx, wm.text, W - pad, H - f.bottom, s, wmFace(wm, ft), Y, D);
       return full;
     }
 
     const cw = W - pad * 2;
     // --- Ukur ---
-    const title = m.title.toUpperCase();
+    const title = ft.script ? m.title : m.title.toUpperCase();
     spacing(ctx, ft.condensed ? 1.5 * s : 0);
     const { fs, lines } = fitLines(ctx, title, ft.dWeight, ft.display, (ft.condensed ? 124 : 80) * s, 40 * s, cw, 3);
     const lh = lineHCaps(ft, fs);
@@ -458,7 +470,7 @@ const bold: Template = {
 
     const padTop = m.price ? 84 * s : 50 * s;
     const locH = m.location ? 22 * s + 18 * s : 0;
-    const titleH = capH(fs) + (lines.length - 1) * lh;
+    const titleH = capH(fs) + (lines.length - 1) * lh + tail(ft, fs);
     const padBottom = Math.max(f.bottom, 56 * s);
     const bandH = padTop + locH + titleH + (chipsH ? 34 * s + chipsH : 0) + padBottom;
     const bandTop = H - bandH;
@@ -552,17 +564,16 @@ const bold: Template = {
     }
     spacing(ctx, 0);
 
-    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: bandTop }, s, ft.body);
-    else cornerWatermark(ctx, wm.text, W - pad, f.top + 29 * s, s, ft.body, { baseline: 'middle' });
+    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: bandTop }, s, wmFace(wm, ft));
+    else cornerWatermark(ctx, wm.text, W - pad, f.top + 29 * s, s, wmFace(wm, ft), { baseline: 'middle' });
     return full;
   },
 };
 
-function yellowTab(ctx: Ctx, text: string, right: number, bottom: number, s: number, family: string, bg: string, fg: string) {
+function yellowTab(ctx: Ctx, text: string, right: number, bottom: number, s: number, face: WmFace, bg: string, fg: string) {
   if (!text) return;
   ctx.save();
-  spacing(ctx, 1 * s);
-  setFont(ctx, 700, 26 * s, family);
+  setWmFont(ctx, { ...face, weight: Math.max(face.weight, face.scale > 1.2 ? 400 : 700) }, 26 * s, s);
   const h = 52 * s;
   const w = ctx.measureText(text).width + 40 * s;
   ctx.fillStyle = bg;
@@ -604,7 +615,7 @@ const frame: Template = {
     ctx.textAlign = 'left';
     const left = p.index === 0 ? m.tipe : `${String(p.index + 1).padStart(2, '0')} / ${String(p.total).padStart(2, '0')}`;
     ctx.fillText(left, mg, mastY);
-    if (wm.pos === 'pojok') cornerWatermark(ctx, wm.text, W - mg, mastY, s, ft.body, { baseline: 'middle', color: INK, shadow: false, size: 22 });
+    if (wm.pos === 'pojok') cornerWatermark(ctx, wm.text, W - mg, mastY, s, wmFace(wm, ft), { baseline: 'middle', color: INK, shadow: false, size: 22 });
     spacing(ctx, 0);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -612,7 +623,7 @@ const frame: Template = {
     if (p.index > 0) {
       const photo = { x: mg, y: photoTop, w: cw, h: H - photoTop - f.bottom };
       drawPhoto(ctx, p.src, photo, p.fx, p.fy);
-      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, photo, s, ft.body);
+      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, photo, s, wmFace(wm, ft));
       return photo;
     }
 
@@ -641,7 +652,7 @@ const frame: Template = {
     const lh = lineH(ft, fs);
     const tagsText = m.tags.join('  ·  ');
     const tagsBase = textBottom;
-    const lastBase = tagsText ? tagsBase - 44 * s : textBottom - fs * 0.18;
+    const lastBase = (tagsText ? tagsBase - 44 * s : textBottom - fs * 0.18) - tail(ft, fs);
     const firstBase = lastBase - (lines.length - 1) * lh;
     const titleTop = firstBase - capH(fs);
     const locBase = titleTop - 22 * s;
@@ -701,7 +712,7 @@ const frame: Template = {
     }
     spacing(ctx, 0);
 
-    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, photo, s, ft.body);
+    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, photo, s, wmFace(wm, ft));
     return photo;
   },
 };
@@ -711,11 +722,17 @@ export const TEMPLATES: Record<TemplateId, Template> = {
   prestige: { id: 'prestige', ...prestige },
   hairline: { id: 'hairline', ...hairline },
   noir: { id: 'noir', ...noir },
+  cartouche: { id: 'cartouche', ...cartouche },
+  ivory: { id: 'ivory', ...ivory },
+  atelier: { id: 'atelier', ...atelier },
+  serenade: { id: 'serenade', ...serenade },
   elegan,
   minimal,
   bold,
   frame,
 };
-export const TEMPLATE_LIST: Template[] = (['signature', 'prestige', 'hairline', 'noir', 'elegan', 'minimal', 'bold', 'frame'] as TemplateId[]).map(
+export const TEMPLATE_LIST: Template[] = (
+  ['signature', 'prestige', 'hairline', 'noir', 'cartouche', 'ivory', 'atelier', 'serenade', 'elegan', 'minimal', 'bold', 'frame'] as TemplateId[]
+).map(
   (id) => TEMPLATES[id],
 );

@@ -502,6 +502,41 @@ h1 {
   background: var(--gold-soft);
 }
 
+.wm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.wm-font {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  border: 1.5px solid var(--border);
+  background: #26241f;
+  color: #fff;
+  border-radius: 10px;
+  padding: 10px 12px 8px;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+.wm-font > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.wm-font small {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+}
+.wm-font.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+
 /* ---------- Buttons ---------- */
 .btn {
   border: 1px solid var(--border);

@@ -1,4 +1,6 @@
 import {
+  wmFace,
+  setWmFont,
   centerWatermark,
   cornerWatermark,
   drawPhoto,
@@ -29,14 +31,17 @@ export interface TemplateDef {
   render(ctx: Ctx, f: Frame, p: Slide, m: Model, ft: FontPair, wm: Watermark): Rect;
 }
 
-const CHAMPAGNE = '#E6D3A3';
-const GOLD = '#C9A96A';
-const capH = (fs: number) => fs * 0.74;
-const lineH = (ft: FontPair, fs: number) => fs * (ft.condensed ? 1.0 : ft.lh ?? 1.12);
-const lineHCaps = (ft: FontPair, fs: number) => fs * (ft.condensed ? 0.98 : 1.12);
+export const CHAMPAGNE = '#E6D3A3';
+export const GOLD = '#C9A96A';
+export const capH = (fs: number) => fs * 0.74;
+export const lineH = (ft: FontPair, fs: number) => fs * (ft.condensed ? 1.0 : ft.lh ?? 1.12);
+export const lineHCaps = (ft: FontPair, fs: number) => (ft.script ? lineH(ft, fs) : fs * (ft.condensed ? 0.98 : 1.12));
+/** Ruang ekstra di bawah judul untuk ekor huruf sambung (font script). */
+export const tail = (ft: FontPair, fs: number) => (ft.script ? fs * 0.4 : 0);
+
 
 /** Teks rata tengah yang benar-benar di tengah walau memakai letter-spacing. */
-function centered(ctx: Ctx, text: string, cx: number, y: number, track: number) {
+export function centered(ctx: Ctx, text: string, cx: number, y: number, track: number) {
   spacing(ctx, track);
   ctx.textAlign = 'left';
   const w = ctx.measureText(text).width - track;
@@ -44,23 +49,23 @@ function centered(ctx: Ctx, text: string, cx: number, y: number, track: number) 
   return w;
 }
 
-function trackedWidth(ctx: Ctx, text: string, track: number) {
+export function trackedWidth(ctx: Ctx, text: string, track: number) {
   spacing(ctx, track);
   return ctx.measureText(text).width - track;
 }
 
 /** Kecilkan font sampai teks (dengan letter-spacing) muat. */
-function fitTracked(ctx: Ctx, text: string, weight: number, family: string, start: number, min: number, maxW: number, track: number) {
+export function fitTracked(ctx: Ctx, text: string, weight: number, family: string, start: number, min: number, maxW: number, track: number) {
   spacing(ctx, track);
   return fitFont(ctx, text, weight, family, start, min, maxW + track);
 }
 
-const specLine = (m: Model) => m.specs.map((sp) => sp.chip).join('   ·   ');
+export const specLine = (m: Model) => m.specs.map((sp) => sp.chip).join('   ·   ');
 
-function slideWatermark(ctx: Ctx, f: Frame, ft: FontPair, wm: Watermark) {
+export function slideWatermark(ctx: Ctx, f: Frame, ft: FontPair, wm: Watermark) {
   const full = { x: 0, y: 0, w: f.W, h: f.H };
-  if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, f.s, ft.body);
-  else cornerWatermark(ctx, wm.text, f.W - f.pad, f.H - f.bottom, f.s, ft.body, { size: 26 });
+  if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, f.s, wmFace(wm, ft));
+  else cornerWatermark(ctx, wm.text, f.W - f.pad, f.H - f.bottom, f.s, wmFace(wm, ft), { size: 26 });
 }
 
 /* =====================================================================
@@ -116,12 +121,12 @@ export const prestige: TemplateDef = {
       cur -= locSize * 0.74 + 30 * s;
     }
 
-    const title = m.title.toUpperCase();
+    const title = ft.script ? m.title : m.title.toUpperCase();
     const track = (ft.condensed ? 3 : 5) * s;
     spacing(ctx, track);
     const { fs, lines } = fitLines(ctx, title, ft.dWeight, ft.display, (ft.condensed ? 116 : 84) * s, 38 * s, cw - track, 3);
     const lh = lineHCaps(ft, fs);
-    const lastBase = cur - fs * 0.04;
+    const lastBase = cur - fs * 0.04 - tail(ft, fs);
     const firstBase = lastBase - (lines.length - 1) * lh;
     const titleTop = firstBase - capH(fs);
 
@@ -185,15 +190,16 @@ export const prestige: TemplateDef = {
     spacing(ctx, 0);
 
     // Watermark di tengah atas (kanan atas tertutup penanda carousel Instagram)
-    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: Math.max(textTop - 80 * s, H * 0.4) }, s, ft.body);
+    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: Math.max(textTop - 80 * s, H * 0.4) }, s, wmFace(wm, ft));
     else if (wm.text) {
       ctx.save();
-      setFont(ctx, 500, 24 * s, ft.body);
+      const face = wmFace(wm, ft);
+      setWmFont(ctx, face, 24 * s, s);
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.shadowColor = 'rgba(0,0,0,0.55)';
       ctx.shadowBlur = 12 * s;
       ctx.textBaseline = 'middle';
-      centered(ctx, wm.text, cx, f.top + 12 * s, 3 * s);
+      centered(ctx, wm.text, cx, f.top + 12 * s, (wm.face ? face.track : 3) * s);
       ctx.restore();
     }
     return full;
@@ -264,7 +270,7 @@ export const hairline: TemplateDef = {
     spacing(ctx, ft.condensed ? 1 * s : 0);
     const { fs, lines } = fitLines(ctx, title, ft.dWeight, ft.display, (ft.condensed ? 120 : 92) * s, 40 * s, cw, 3);
     const lh = lineH(ft, fs);
-    const lastBase = (rowsH ? ruleY : bottom) - (rowsH ? 40 * s : 0) - fs * 0.2;
+    const lastBase = (rowsH ? ruleY : bottom) - (rowsH ? 40 * s : 0) - fs * 0.2 - tail(ft, fs);
     const firstBase = lastBase - (lines.length - 1) * lh;
     const titleTop = firstBase - capH(fs);
     const label = [m.label, m.location].filter(Boolean).join('  ·  ').toUpperCase();
@@ -314,8 +320,8 @@ export const hairline: TemplateDef = {
     }
     spacing(ctx, 0);
 
-    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: Math.max(textTop - 80 * s, H * 0.4) }, s, ft.body);
-    else cornerWatermark(ctx, wm.text, pad, f.top + 12 * s, s, ft.body, { align: 'left', baseline: 'middle', size: 24 });
+    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: Math.max(textTop - 80 * s, H * 0.4) }, s, wmFace(wm, ft));
+    else cornerWatermark(ctx, wm.text, pad, f.top + 12 * s, s, wmFace(wm, ft), { align: 'left', baseline: 'middle', size: 24 });
     return full;
   },
 };
@@ -367,7 +373,7 @@ export const noir: TemplateDef = {
     let h = padTop;
     h += 14 * s; // ornamen
     if (label) h += 30 * s + labelSize;
-    h += 30 * s + capH(fs) + (lines.length - 1) * lh + fs * 0.2;
+    h += 30 * s + capH(fs) + (lines.length - 1) * lh + fs * 0.2 + tail(ft, fs);
     if (sub) h += 20 * s + subSize;
     if (priceText) h += 34 * s + capH(priceSize);
     if (specs) h += 26 * s + specsSize;
@@ -406,7 +412,7 @@ export const noir: TemplateDef = {
     ctx.fillStyle = '#F7F3EA';
     const firstBase = y + capH(fs);
     lines.forEach((l, i) => centered(ctx, l, cx, firstBase + i * lh, ft.condensed ? 1 * s : 0));
-    y += capH(fs) + (lines.length - 1) * lh + fs * 0.2;
+    y += capH(fs) + (lines.length - 1) * lh + fs * 0.2 + tail(ft, fs);
 
     if (sub) {
       y += 20 * s + subSize;
@@ -428,8 +434,8 @@ export const noir: TemplateDef = {
     }
     spacing(ctx, 0);
 
-    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, photo, s, ft.body);
-    else cornerWatermark(ctx, wm.text, W - pad, panelTop - pad, s, ft.body, { size: 26 });
+    if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, photo, s, wmFace(wm, ft));
+    else cornerWatermark(ctx, wm.text, W - pad, panelTop - pad, s, wmFace(wm, ft), { size: 26 });
     return photo;
   },
 };

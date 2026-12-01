@@ -11,7 +11,9 @@ import {
   SIZES,
   srcSize,
   TEMPLATE_LIST,
+  WM_FONTS,
   type FontKey,
+  type WmFontKey,
   type Rect,
   type Src,
 } from './render';
@@ -565,6 +567,26 @@ export default function App() {
                       {p === 'pojok' ? 'Pojok' : 'Tengah'}
                     </button>
                   ))}
+                </div>
+              </div>
+              <div className="field">
+                <span className="label">Font watermark</span>
+                <div className="wm-grid">
+                  <button className={`wm-font ${settings.wmFont === 'auto' ? 'on' : ''}`} onClick={() => setS('wmFont', 'auto')}>
+                    <span style={{ fontFamily: FONTS[currentFont].body, fontWeight: 600 }}>{settings.watermark || '@live_property'}</span>
+                    <small>Ikut template</small>
+                  </button>
+                  {(Object.keys(WM_FONTS) as WmFontKey[]).map((k) => {
+                    const f = WM_FONTS[k].face;
+                    return (
+                      <button key={k} className={`wm-font ${settings.wmFont === k ? 'on' : ''}`} onClick={() => setS('wmFont', k)}>
+                        <span style={{ fontFamily: f.family, fontWeight: f.weight, fontStyle: f.style, fontSize: `${15 * f.scale}px`, letterSpacing: `${f.track * 0.5}px` }}>
+                          {settings.watermark || '@live_property'}
+                        </span>
+                        <small>{WM_FONTS[k].name}</small>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
