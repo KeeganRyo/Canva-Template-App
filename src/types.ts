@@ -3,6 +3,7 @@ import type { TemplateId } from './render/templates';
 
 export interface Listing {
   tipe: string; // DIJUAL / DISEWAKAN
+  label: string; // label kecil di atas judul, mis. APARTMENT / PENTHOUSE (kosong = otomatis)
   nama: string; // nama apartemen / judul
   lokasi: string;
   unit: string; // Studio, 1BR, 2BR, ...
@@ -16,7 +17,8 @@ export interface Listing {
   per: string; // '' | 'bulan' | 'tahun' (khusus disewakan)
 }
 
-export type SizeKey = '4:5' | '1:1' | '9:16';
+export type SizeKey = '3:4' | '4:5' | '1:1' | '9:16';
+export type HargaFormat = 'lengkap' | 'singkat';
 export type WmPos = 'pojok' | 'tengah';
 
 export interface Settings {
@@ -25,6 +27,7 @@ export interface Settings {
   wmPos: WmPos;
   template: TemplateId;
   font: FontKey | 'auto';
+  harga: HargaFormat;
 }
 
 export interface Photo {
@@ -39,6 +42,7 @@ export interface Photo {
 
 export const EMPTY_LISTING: Listing = {
   tipe: 'DIJUAL',
+  label: '',
   nama: '',
   lokasi: '',
   unit: '',
@@ -53,9 +57,10 @@ export const EMPTY_LISTING: Listing = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  size: '4:5',
+  size: '3:4',
   watermark: '@live_property',
   wmPos: 'pojok',
-  template: 'elegan',
+  template: 'signature',
   font: 'auto',
+  harga: 'lengkap',
 };

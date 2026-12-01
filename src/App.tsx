@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   coverRect,
   FONTS,
+  autoLabel,
   formatHarga,
   loadAllFonts,
   placeholderPhoto,
@@ -73,7 +74,7 @@ function SlideCanvas({ src, fx, fy, index, total, listing, settings, width, font
 
 export default function App() {
   const [listing, setListing] = useStored<Listing>('ls.apartemen', EMPTY_LISTING);
-  const [settings, setSettings] = useStored<Settings>('ls.settings.v2', DEFAULT_SETTINGS);
+  const [settings, setSettings] = useStored<Settings>('ls.settings.v3', DEFAULT_SETTINGS);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<'data' | 'desain'>('data');
@@ -239,7 +240,7 @@ export default function App() {
   }
 
   const currentFont = resolveFont(settings);
-  const hargaPreview = formatHarga(listing.harga);
+  const hargaPreview = formatHarga(listing.harga, settings.harga);
   const sampleSrc = sample?.preview ?? placeholderPhoto();
 
   return (
@@ -413,6 +414,10 @@ export default function App() {
                   ))}
                 </div>
               </div>
+              <label className="field">
+                <span className="label">Label di atas judul</span>
+                <input value={listing.label} onChange={field('label')} placeholder={`${autoLabel(listing)} (otomatis)`} />
+              </label>
               <div className="grid2">
                 <label className="field">
                   <span className="label">Luas unit (m²)</span>
@@ -447,7 +452,7 @@ export default function App() {
               </div>
               <label className="field">
                 <span className="label">Harga</span>
-                <input inputMode="decimal" value={listing.harga} onChange={field('harga')} placeholder="1250000000 atau 1,25 M" />
+                <input inputMode="decimal" value={listing.harga} onChange={field('harga')} placeholder="13500000000" />
                 {hargaPreview && <span className="hint">Tampil sebagai: {hargaPreview}{listing.tipe === 'DISEWAKAN' && listing.per ? ` / ${listing.per}` : ''}</span>}
               </label>
               {listing.tipe === 'DISEWAKAN' && (
@@ -529,6 +534,21 @@ export default function App() {
                     <button key={k} className={settings.size === k ? 'on' : ''} onClick={() => setS('size', k)}>
                       <b>{k}</b>
                       <small>{SIZES[k].hint}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <span className="label">Format harga</span>
+                <div className="seg">
+                  {(
+                    [
+                      ['lengkap', 'IDR 13,500,000,000'],
+                      ['singkat', 'Rp 13,5 M'],
+                    ] as const
+                  ).map(([v, l]) => (
+                    <button key={v} className={settings.harga === v ? 'on' : ''} onClick={() => setS('harga', v)}>
+                      {l}
                     </button>
                   ))}
                 </div>

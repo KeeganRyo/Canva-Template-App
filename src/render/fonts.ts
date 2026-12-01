@@ -16,8 +16,14 @@ import '@fontsource/dm-sans/700.css';
 import '@fontsource/poppins/500.css';
 import '@fontsource/poppins/600.css';
 import '@fontsource/poppins/700.css';
+import '@fontsource/libre-baskerville/400.css';
+import '@fontsource/jost/300.css';
+import '@fontsource/jost/400.css';
+import '@fontsource/jost/500.css';
+import '@fontsource/jost/600.css';
+import '@fontsource/jost/700.css';
 
-export type FontKey = 'klasik' | 'mewah' | 'modern' | 'tegas' | 'editorial' | 'ramah';
+export type FontKey = 'signature' | 'klasik' | 'mewah' | 'modern' | 'tegas' | 'editorial' | 'ramah';
 
 export interface FontPair {
   name: string;
@@ -32,6 +38,7 @@ const SERIF = ', Georgia, "Times New Roman", serif';
 const SANS = ', "Helvetica Neue", Arial, sans-serif';
 
 export const FONTS: Record<FontKey, FontPair> = {
+  signature: { name: 'Signature', hint: 'Baskerville · Jost', display: `"Libre Baskerville"${SERIF}`, dWeight: 400, body: `Jost${SANS}` },
   klasik: { name: 'Klasik', hint: 'Playfair · Inter', display: `"Playfair Display"${SERIF}`, dWeight: 700, body: `Inter${SANS}` },
   mewah: { name: 'Mewah', hint: 'Cormorant · Montserrat', display: `"Cormorant Garamond"${SERIF}`, dWeight: 700, body: `Montserrat${SANS}` },
   modern: { name: 'Modern', hint: 'Montserrat', display: `Montserrat${SANS}`, dWeight: 800, body: `Montserrat${SANS}` },
@@ -50,6 +57,8 @@ export async function loadAllFonts(): Promise<void> {
     '400 40px "DM Serif Display"',
     '500 20px "DM Sans"', '600 20px "DM Sans"', '700 20px "DM Sans"',
     '500 20px Poppins', '600 20px Poppins', '700 20px Poppins',
+    '400 40px "Libre Baskerville"',
+    '300 20px Jost', '400 20px Jost', '500 20px Jost', '600 20px Jost', '700 20px Jost',
   ];
   await Promise.allSettled(faces.map((f) => document.fonts.load(f)));
 }

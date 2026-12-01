@@ -6,10 +6,11 @@ import { TEMPLATES } from './templates';
 
 export { coverRect, srcSize, type Rect, type Src } from './draw';
 export { FONTS, loadAllFonts, type FontKey } from './fonts';
-export { formatHarga } from './model';
+export { autoLabel, formatHarga } from './model';
 export { TEMPLATES, TEMPLATE_LIST, type TemplateId } from './templates';
 
 export const SIZES: Record<SizeKey, { w: number; h: number; hint: string }> = {
+  '3:4': { w: 1080, h: 1440, hint: 'Feed 3:4' },
   '4:5': { w: 1080, h: 1350, hint: 'Feed' },
   '1:1': { w: 1080, h: 1080, hint: 'Kotak' },
   '9:16': { w: 1080, h: 1920, hint: 'Story' },
@@ -52,7 +53,7 @@ export function renderSlide(ctx: CanvasRenderingContext2D, src: Src, o: RenderOp
     ctx,
     { W: o.W, H: o.H, s, pad: z.pad, top: z.top, bottom: z.bottom, size: o.size },
     { src, fx: o.fx, fy: o.fy, index: o.index, total: o.total },
-    buildModel(o.listing),
+    buildModel(o.listing, o.settings.harga),
     ft,
     { text: o.settings.watermark.trim(), pos: o.settings.wmPos },
   );

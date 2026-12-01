@@ -19,7 +19,7 @@ import {
 import type { FontKey, FontPair } from './fonts';
 import type { Model } from './model';
 
-export type TemplateId = 'elegan' | 'minimal' | 'bold' | 'frame';
+export type TemplateId = 'signature' | 'elegan' | 'minimal' | 'bold' | 'frame';
 
 export interface Template {
   id: TemplateId;
@@ -32,6 +32,109 @@ export interface Template {
 
 const lineH = (ft: FontPair, fs: number) => fs * (ft.condensed ? 1.0 : 1.12);
 const capH = (fs: number) => fs * 0.74;
+
+/* =====================================================================
+ * 0. SIGNATURE: teks putih langsung di atas foto (gaya @live_property)
+ *    APARTMENT / NAMA. / IDR 13,500,000,000
+ * ===================================================================== */
+const signature: Template = {
+  id: 'signature',
+  name: 'Signature',
+  hint: 'Teks putih, tanpa kotak',
+  defaultFont: 'signature',
+  render(ctx, f, p, m, ft, wm) {
+    const { W, H, s, pad } = f;
+    const full = { x: 0, y: 0, w: W, h: H };
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(0, 0, W, H);
+    drawPhoto(ctx, p.src, full, p.fx, p.fy);
+
+    if (p.index > 0) {
+      if (wm.pos === 'tengah') centerWatermark(ctx, wm.text, full, s, ft.body);
+      else cornerWatermark(ctx, wm.text, W - pad, H - f.bottom, s, ft.body, { size: 28 });
+      return full;
+    }
+
+    const cw = W - pad * 2;
+    const light = ft.condensed ? 400 : 300; // teks tipis seperti contoh
+    const shadow = (fn: () => void) => withShadow(ctx, 'rgba(0,0,0,0.28)', 22 * s, fn);
+
+    // Ukur dari bawah ke atas (proporsi diambil dari contoh cover 3:4)
+    const bottom = H - Math.max(f.bottom, 104 * s);
+    let priceSize = 0;
+    let priceText = m.price;
+    if (m.per && priceText) priceText = `${priceText} ${m.per}`;
+    if (priceText) {
+      spacing(ctx, 0);
+      priceSize = fitFont(ctx, priceText, light, ft.body, (ft.condensed ? 96 : 80) * s, 34 * s, cw);
+    }
+    const priceBase = bottom;
+
+    let title = ft.condensed ? m.title.toUpperCase() : m.title.toUpperCase();
+    if (!/[.!?]$/.test(title)) title += '.';
+    spacing(ctx, 1 * s);
+    // Judul dibatasi ±75% lebar agar proporsinya seperti contoh (nama panjang pindah ke 2 baris)
+    // Utamakan 1 baris (dikecilkan sampai batas tertentu); nama yang panjang baru dipecah jadi 2 baris.
+    const start = (ft.condensed ? 150 : 112) * s;
+    const one = fitFont(ctx, title, ft.dWeight, ft.display, start, start * 0.62, cw * 0.84);
+    const fitsOne = ctx.measureText(title).width <= cw * 0.84;
+    const { fs, lines } = fitsOne
+      ? { fs: one, lines: [title] }
+      : fitLines(ctx, title, ft.dWeight, ft.display, start * 0.9, 48 * s, cw, 2);
+    const lh = fs * (ft.condensed ? 0.98 : 1.06);
+    const lastBase = priceText ? priceBase - priceSize * 0.74 - 34 * s : bottom;
+    const firstBase = lastBase - (lines.length - 1) * lh;
+    const titleTop = firstBase - capH(fs);
+
+    const labelSize = 50 * s;
+    const labelBase = titleTop - 40 * s;
+    const topOfText = m.label ? labelBase - labelSize : titleTop;
+
+    // Gradasi lembut agar teks putih tetap terbaca di foto terang
+    const g0 = Math.max(0, topOfText - 220 * s);
+    vGradient(ctx, g0, H, W, [
+      [0, 'rgba(0,0,0,0)'],
+      [0.5, 'rgba(0,0,0,0.18)'],
+      [1, 'rgba(0,0,0,0.42)'],
+    ]);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#FFFFFF';
+
+    if (m.label) {
+      spacing(ctx, 2 * s);
+      fitFont(ctx, m.label, light, ft.body, labelSize, 24 * s, cw);
+      shadow(() => ctx.fillText(m.label, pad - 2 * s, labelBase));
+    }
+
+    spacing(ctx, 1 * s);
+    setFont(ctx, ft.dWeight, fs, ft.display);
+    shadow(() => lines.forEach((l, i) => ctx.fillText(l, pad - 4 * s, firstBase + i * lh)));
+
+    if (priceText) {
+      spacing(ctx, 0);
+      setFont(ctx, light, priceSize, ft.body);
+      shadow(() => ctx.fillText(priceText, pad - 2 * s, priceBase));
+    }
+    spacing(ctx, 0);
+
+    if (wm.pos === 'tengah') {
+      centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: g0 + 120 * s }, s, ft.body);
+    } else if (wm.text) {
+      // Kanan atas tertutup penanda "1/10" carousel Instagram, jadi taruh di kanan bawah sejajar harga.
+      setFont(ctx, light, priceSize, ft.body);
+      const priceW = priceText ? ctx.measureText(priceText).width : 0;
+      spacing(ctx, 1 * s);
+      setFont(ctx, 600, 28 * s, ft.body);
+      const wmW = ctx.measureText(wm.text).width;
+      spacing(ctx, 0);
+      if (priceW + wmW + 40 * s <= cw) cornerWatermark(ctx, wm.text, W - pad, priceBase, s, ft.body, { size: 28 });
+      else cornerWatermark(ctx, wm.text, pad, f.top + 20 * s, s, ft.body, { align: 'left', baseline: 'middle', size: 28 });
+    }
+    return full;
+  },
+};
 
 /* =====================================================================
  * 1. ELEGAN: foto penuh, gradasi gelap, aksen emas
@@ -603,5 +706,5 @@ const frame: Template = {
   },
 };
 
-export const TEMPLATES: Record<TemplateId, Template> = { elegan, minimal, bold, frame };
-export const TEMPLATE_LIST: Template[] = [elegan, minimal, bold, frame];
+export const TEMPLATES: Record<TemplateId, Template> = { signature, elegan, minimal, bold, frame };
+export const TEMPLATE_LIST: Template[] = [signature, elegan, minimal, bold, frame];

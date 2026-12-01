@@ -13,12 +13,12 @@ Semua proses berjalan di browser: tanpa server, tanpa login, dan foto tidak di-u
 
 | Fitur | Keterangan |
 | --- | --- |
-| 4 template | **Elegan** (gelap + emas), **Minimal** (panel putih), **Bold** (promo, label harga kuning), **Majalah** (foto berbingkai, kertas krem) |
-| 6 pasangan font | Klasik, Mewah, Modern, Tegas, Editorial, Ramah. Bisa juga “Ikut template” |
-| Ukuran | 4:5 (feed, 1080×1350), 1:1 (1080×1080), 9:16 (story, 1080×1920, dengan jarak aman dari UI Instagram) |
+| 5 template | **Signature** (teks putih langsung di atas foto: APARTMENT / NAMA. / IDR …), **Elegan** (gelap + emas), **Minimal** (panel putih), **Bold** (promo, label harga kuning), **Majalah** (foto berbingkai, kertas krem) |
+| 7 pasangan font | Signature (Libre Baskerville + Jost), Klasik, Mewah, Modern, Tegas, Editorial, Ramah. Bisa juga “Ikut template” |
+| Ukuran | 3:4 (feed, 1080×1440), 4:5 (feed, 1080×1350), 1:1 (1080×1080), 9:16 (story, 1080×1920, dengan jarak aman dari UI Instagram) |
 | Preview menempel di atas | Di HP, preview selalu terlihat saat mengisi form. Saat mengetik, preview otomatis mengecil |
 | Urutan & posisi foto | Pilih foto di strip, geser kiri/kanan, “Jadikan cover”, atau “Atur posisi” lalu geser fotonya |
-| Harga otomatis | `1250000000` → **Rp 1,25 M**, `8500000` → **Rp 8,5 Jt**, plus `/ bulan` atau `/ tahun` untuk sewa |
+| Harga otomatis | `13500000000` → **IDR 13,500,000,000** (lengkap) atau **Rp 13,5 M** (singkat), plus `/ bulan` atau `/ tahun` untuk sewa |
 | Tersimpan otomatis | Data form & pengaturan diingat di browser |
 
 ## Menjalankan di komputer
