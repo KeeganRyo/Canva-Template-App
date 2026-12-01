@@ -30,7 +30,7 @@ export async function loadPhoto(file: File): Promise<Photo> {
 }
 
 export function slug(listing: Listing) {
-  const base = listing.judul
+  const base = listing.nama
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[^a-z0-9]+/g, '-')
@@ -39,7 +39,13 @@ export function slug(listing: Listing) {
   return base || 'listing';
 }
 
-export function renderToBlob(photo: Photo, index: number, listing: Listing, settings: Settings): Promise<Blob> {
+export function renderToBlob(
+  photo: Photo,
+  index: number,
+  total: number,
+  listing: Listing,
+  settings: Settings,
+): Promise<Blob> {
   const { w, h } = SIZES[settings.size];
   const c = document.createElement('canvas');
   c.width = w;
@@ -48,7 +54,8 @@ export function renderToBlob(photo: Photo, index: number, listing: Listing, sett
     W: w,
     H: h,
     size: settings.size,
-    isCover: index === 0,
+    index,
+    total,
     listing,
     settings,
     fx: photo.fx,
@@ -66,7 +73,7 @@ export function fileName(listing: Listing, index: number) {
 export async function renderAll(photos: Photo[], listing: Listing, settings: Settings): Promise<File[]> {
   const files: File[] = [];
   for (let i = 0; i < photos.length; i++) {
-    const blob = await renderToBlob(photos[i], i, listing, settings);
+    const blob = await renderToBlob(photos[i], i, photos.length, listing, settings);
     files.push(new File([blob], fileName(listing, i), { type: 'image/jpeg' }));
   }
   return files;

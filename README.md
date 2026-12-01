@@ -1,22 +1,24 @@
 # Listing Studio
 
-Web app untuk membuat postingan listing properti dengan desain yang seragam.
-Agen cukup mengisi data listing dan upload foto. App otomatis:
+Web app untuk membuat postingan listing **apartemen** dengan desain seragam.
+Agen cukup mengisi data unit dan upload foto. App otomatis:
 
-- menjadikan **foto pertama sebagai cover** berisi badge *Dijual/Disewakan*, lokasi, judul, dan spesifikasi (LT, LB, KT, KM);
+- menjadikan **foto pertama sebagai cover** berisi status (Dijual/Disewakan), nama apartemen, lokasi, tipe unit, furnished, view, harga, dan spesifikasi (luas, KT, KM, lantai);
 - menambahkan **watermark `@live_property`** di setiap foto;
-- meng-export semua foto (JPG 1080px) dalam satu file **.zip**, atau langsung **Bagikan** ke Instagram/WhatsApp dari HP.
+- meng-export semua foto (JPG 1080px) dalam satu **.zip**, atau langsung **Bagikan** ke Instagram/WhatsApp dari HP.
 
-Semua proses berjalan di browser: tidak ada server, tidak perlu login, dan foto tidak di-upload ke mana pun.
+Semua proses berjalan di browser: tanpa server, tanpa login, dan foto tidak di-upload ke mana pun.
 
 ## Fitur
 
 | Fitur | Keterangan |
 | --- | --- |
-| Ukuran | 4:5 (feed/carousel, 1080×1350), 1:1 (1080×1080), 9:16 (story/reels, 1080×1920, teks diberi jarak aman dari UI Instagram) |
-| Urutan foto | Geser kiri/kanan atau langsung pilih “Jadikan cover” |
-| Atur posisi | Tekan “Atur posisi”, lalu geser foto untuk memilih bagian yang tampil |
-| Watermark | Teks bisa diganti, posisi di pojok atau di tengah |
+| 4 template | **Elegan** (gelap + emas), **Minimal** (panel putih), **Bold** (promo, label harga kuning), **Majalah** (foto berbingkai, kertas krem) |
+| 6 pasangan font | Klasik, Mewah, Modern, Tegas, Editorial, Ramah. Bisa juga “Ikut template” |
+| Ukuran | 4:5 (feed, 1080×1350), 1:1 (1080×1080), 9:16 (story, 1080×1920, dengan jarak aman dari UI Instagram) |
+| Preview menempel di atas | Di HP, preview selalu terlihat saat mengisi form. Saat mengetik, preview otomatis mengecil |
+| Urutan & posisi foto | Pilih foto di strip, geser kiri/kanan, “Jadikan cover”, atau “Atur posisi” lalu geser fotonya |
+| Harga otomatis | `1250000000` → **Rp 1,25 M**, `8500000` → **Rp 8,5 Jt**, plus `/ bulan` atau `/ tahun` untuk sewa |
 | Tersimpan otomatis | Data form & pengaturan diingat di browser |
 
 ## Menjalankan di komputer
@@ -38,22 +40,24 @@ App akan tersedia di `https://<username>.github.io/canva-template-app/`.
 
 ## Mengubah desain template
 
-Semua desain ada di [`src/render.ts`](src/render.ts):
+- **Template**: [`src/render/templates.ts`](src/render/templates.ts). Satu objek per template (warna ada di bagian atas tiap fungsi `render`). Template baru cukup ditambahkan ke `TEMPLATES` dan `TEMPLATE_LIST`.
+- **Font**: [`src/render/fonts.ts`](src/render/fonts.ts). Tambah pasangan font baru di `FONTS`, lalu import file `@fontsource` dan daftarkan di `loadAllFonts`.
+- **Data yang tampil** (format harga, label spesifikasi): [`src/render/model.ts`](src/render/model.ts).
 
-- warna: `GOLD`, `INK`
-- font: `SERIF` (judul) dan `SANS` (teks lain). Font dimuat di `src/main.tsx` lewat `@fontsource`
-- layout cover: fungsi `drawCover`
-- watermark: fungsi `drawWatermark`
-
-Semua ukuran ditulis untuk lebar 1080px, jadi preview dan hasil export selalu sama persis.
+Semua ukuran desain ditulis untuk lebar 1080px, jadi preview dan hasil export selalu sama persis.
 
 ## Struktur
 
 ```
 src/
-  App.tsx      UI: form, daftar foto, tombol export
-  render.ts    template: menggambar cover, teks & watermark ke canvas
-  photos.ts    memuat foto, export JPG/ZIP, share
-  types.ts     tipe data & nilai default
-  styles.css   tampilan app
+  App.tsx             UI: preview, strip foto, tab Data/Desain, tombol export
+  photos.ts           memuat foto, export JPG/ZIP, share
+  types.ts            tipe data & nilai default
+  styles.css          tampilan app
+  render/
+    index.ts          renderSlide(): memilih template + font, ukuran & area aman
+    templates.ts      4 template desain
+    fonts.ts          6 pasangan font
+    model.ts          merapikan data listing (harga, spesifikasi, tag)
+    draw.ts           helper menggambar (teks, foto, watermark, baris spesifikasi)
 ```
