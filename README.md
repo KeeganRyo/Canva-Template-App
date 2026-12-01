@@ -16,6 +16,11 @@ Semua proses berjalan di browser: tanpa server, tanpa login, dan foto tidak di-u
 | 12 template | **Signature** (teks putih langsung di atas foto: APARTMENT / NAMA / IDR …), **Prestige** (simetris, label diapit garis emas), **Hairline** (bingkai garis tipis ala galeri), **Noir** (panel hitam + emas), **Cartouche** (kotak gelap berbingkai emas ganda), **Ivory** (foto lengkung di atas kertas krem), **Atelier** (panel samping + daftar spek), **Serenade** (judul huruf sambung), **Elegan** (gelap + emas), **Minimal** (panel putih), **Bold** (promo, label harga kuning), **Majalah** (foto berbingkai, kertas krem) |
 | 10 pasangan font | Signature (Libre Baskerville + Jost), Couture (Bodoni Moda + Jost), Royal (Cinzel + Jost), Script (Great Vibes + Jost), Klasik, Mewah, Modern, Tegas, Editorial, Ramah. Bisa juga “Ikut template” |
 | Font watermark | Ikut template, atau pilih: Jost, Montserrat, Inter, Cinzel, Italiana, Baskerville Italic, Cormorant Italic, Great Vibes, Pinyon Script |
+| Caption Instagram | Tab **Posting**: caption otomatis (English/Indonesia) dari data unit + kontak + hashtag, bisa diedit, tombol **Salin** |
+| Slide penutup | Slide terakhir otomatis: ajakan, nama agen, nomor WhatsApp, QR code ke chat WA (gaya mengikuti template) |
+| Label ruangan | Per foto (selain cover): Living Room, Master Bedroom, dll. atau ketik sendiri |
+| Perbaiki foto | Tombol ✨ per foto atau untuk semua foto: mencerahkan, meratakan kontras, menghangatkan warna |
+| Pasang di HP & offline | Bisa dipasang ke layar utama (tombol **Pasang app**) dan tetap jalan tanpa internet setelah dibuka sekali |
 | Ukuran | 3:4 (feed, 1080×1440), 4:5 (feed, 1080×1350), 1:1 (1080×1080), 9:16 (story, 1080×1920, dengan jarak aman dari UI Instagram) |
 | Preview menempel di atas | Di HP, preview selalu terlihat saat mengisi form. Saat mengetik, preview otomatis mengecil |
 | Urutan & posisi foto | Pilih foto di strip, geser kiri/kanan, “Jadikan cover”, atau “Atur posisi” lalu geser fotonya |
@@ -52,7 +57,11 @@ Semua ukuran desain ditulis untuk lebar 1080px, jadi preview dan hasil export se
 ```
 src/
   App.tsx             UI: preview, strip foto, tab Data/Desain, tombol export
-  photos.ts           memuat foto, export JPG/ZIP, share
+  photos.ts           memuat foto, export JPG/ZIP (+ slide penutup), share
+  caption.ts          pembuat caption Instagram
+  contact.ts          format nomor & link WhatsApp
+  enhance.ts          perbaikan foto otomatis
+  pwa.tsx             tombol pasang app + service worker (offline)
   types.ts            tipe data & nilai default
   styles.css          tampilan app
   render/
@@ -61,6 +70,7 @@ src/
     elegant.ts        template elegan: Prestige, Hairline, Noir
     elegant2.ts       template elegan: Cartouche, Ivory, Atelier, Serenade
     fonts.ts          6 pasangan font
+    closing.ts        slide penutup (kontak + QR code)
     model.ts          merapikan data listing (harga, spesifikasi, tag)
     draw.ts           helper menggambar (teks, foto, watermark, baris spesifikasi)
 ```

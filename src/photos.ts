@@ -1,14 +1,27 @@
 import JSZip from 'jszip';
-import { renderSlide, SIZES } from './render';
-import type { Listing, Photo, Settings } from './types';
+import { analyze, applyEnhance } from './enhance';
+import { placeholderPhoto, renderClosing, renderSlide, SIZES } from './render';
+import type { Listing, Photo, PhotoVersion, Settings } from './types';
 
+const FULL_MAX = 2560;
 const PREVIEW_MAX = 1400;
 
 function uid() {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
-export async function loadPhoto(file: File): Promise<Photo> {
+function scaled(src: CanvasImageSource, w: number, h: number, max: number) {
+  const k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * k);
+  c.height = Math.round(h * k);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+
+export async function loadPhoto(file: File, enhance = false): Promise<Photo> {
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.decoding = 'async';
@@ -16,17 +29,37 @@ export async function loadPhoto(file: File): Promise<Photo> {
   try {
     await img.decode();
   } catch {
-    URL.revokeObjectURL(url);
     throw new Error(`"${file.name}" tidak bisa dibuka. Gunakan JPG, PNG, atau WEBP.`);
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
-  const k = Math.min(1, PREVIEW_MAX / Math.max(img.naturalWidth, img.naturalHeight));
-  const preview = document.createElement('canvas');
-  preview.width = Math.round(img.naturalWidth * k);
-  preview.height = Math.round(img.naturalHeight * k);
-  const ctx = preview.getContext('2d')!;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, 0, 0, preview.width, preview.height);
-  return { id: uid(), name: file.name, full: img, preview, url, fx: 0.5, fy: 0.5 };
+  const full = scaled(img, img.naturalWidth, img.naturalHeight, FULL_MAX);
+  const preview = scaled(full, full.width, full.height, PREVIEW_MAX);
+  const photo: Photo = {
+    id: uid(),
+    name: file.name,
+    orig: { full, preview },
+    enh: null,
+    enhanced: false,
+    full,
+    preview,
+    fx: 0.5,
+    fy: 0.5,
+    room: '',
+  };
+  return enhance ? setEnhanced(photo, true) : photo;
+}
+
+function enhancedVersion(orig: PhotoVersion): PhotoVersion {
+  const params = analyze(orig.preview);
+  return { full: applyEnhance(orig.full, params), preview: applyEnhance(orig.preview, params) };
+}
+
+/** Nyalakan / matikan perbaikan foto (versi diperbaiki dibuat sekali lalu disimpan). */
+export function setEnhanced(photo: Photo, on: boolean): Photo {
+  if (!on) return { ...photo, enhanced: false, full: photo.orig.full, preview: photo.orig.preview };
+  const enh = photo.enh ?? enhancedVersion(photo.orig);
+  return { ...photo, enh, enhanced: true, full: enh.full, preview: enh.preview };
 }
 
 export function slug(listing: Listing) {
@@ -39,13 +72,13 @@ export function slug(listing: Listing) {
   return base || 'listing';
 }
 
-export function renderToBlob(
-  photo: Photo,
-  index: number,
-  total: number,
-  listing: Listing,
-  settings: Settings,
-): Promise<Blob> {
+function toBlob(c: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) =>
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error('Gagal membuat gambar'))), 'image/jpeg', 0.92),
+  );
+}
+
+export function renderToBlob(photo: Photo, index: number, total: number, listing: Listing, settings: Settings): Promise<Blob> {
   const { w, h } = SIZES[settings.size];
   const c = document.createElement('canvas');
   c.width = w;
@@ -60,21 +93,37 @@ export function renderToBlob(
     settings,
     fx: photo.fx,
     fy: photo.fy,
+    room: photo.room,
   });
-  return new Promise((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error('Gagal membuat gambar'))), 'image/jpeg', 0.92),
-  );
+  return toBlob(c);
+}
+
+export function closingToBlob(cover: Photo | undefined, listing: Listing, settings: Settings): Promise<Blob> {
+  const { w, h } = SIZES[settings.size];
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  renderClosing(c.getContext('2d')!, cover?.preview ?? placeholderPhoto(), { W: w, H: h, size: settings.size, listing, settings });
+  return toBlob(c);
 }
 
 export function fileName(listing: Listing, index: number) {
   return `${slug(listing)}-${String(index + 1).padStart(2, '0')}.jpg`;
 }
 
+/** Jumlah slide total (foto + slide penutup bila aktif). */
+export const slideCount = (photos: Photo[], settings: Settings) => photos.length + (settings.closing && photos.length ? 1 : 0);
+
 export async function renderAll(photos: Photo[], listing: Listing, settings: Settings): Promise<File[]> {
   const files: File[] = [];
+  const total = slideCount(photos, settings);
   for (let i = 0; i < photos.length; i++) {
-    const blob = await renderToBlob(photos[i], i, photos.length, listing, settings);
+    const blob = await renderToBlob(photos[i], i, total, listing, settings);
     files.push(new File([blob], fileName(listing, i), { type: 'image/jpeg' }));
+  }
+  if (settings.closing && photos.length) {
+    const blob = await closingToBlob(photos[0], listing, settings);
+    files.push(new File([blob], fileName(listing, photos.length), { type: 'image/jpeg' }));
   }
   return files;
 }

@@ -537,6 +537,131 @@ h1 {
   box-shadow: 0 0 0 3px var(--gold-soft);
 }
 
+/* Label ruangan */
+.rooms {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-top: 8px;
+  scrollbar-width: none;
+}
+.rooms::-webkit-scrollbar {
+  display: none;
+}
+.rooms .chip {
+  flex: none;
+  white-space: nowrap;
+}
+.room-input {
+  flex: none;
+  width: 150px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 16px;
+}
+
+/* Tab Posting */
+.sec {
+  margin: 6px 0 12px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+}
+.sec:not(:first-child) {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+textarea.caption {
+  font-size: 14px !important;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.edited {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.caption-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Header & modal pasang app */
+.brand h1 {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .topbar {
+    padding: 10px 12px;
+  }
+  .brand {
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand p {
+    display: none;
+  }
+  .brand h1 {
+    font-size: 16px;
+  }
+  .logo {
+    width: 30px;
+    height: 30px;
+  }
+  .top-actions {
+    gap: 6px;
+  }
+  .top-actions .btn {
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .brand h1 {
+    display: none;
+  }
+}
+.top-actions {
+  display: flex;
+  gap: 8px;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.5);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.modal-card {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 20px;
+  max-width: 380px;
+  box-shadow: var(--shadow);
+}
+.modal-card h3 {
+  margin: 0 0 10px;
+}
+.modal-card ol {
+  padding-left: 20px;
+  margin: 0 0 10px;
+}
+.modal-card li {
+  margin-bottom: 6px;
+}
+.modal-card p {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
 /* ---------- Buttons ---------- */
 .btn {
   border: 1px solid var(--border);
@@ -588,6 +713,9 @@ h1 {
   display: grid;
   place-items: center;
   padding: 0;
+}
+.chip:disabled {
+  opacity: 0.5;
 }
 .chip {
   padding: 8px 10px;

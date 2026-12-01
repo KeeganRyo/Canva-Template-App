@@ -29,17 +29,34 @@ export interface Settings {
   template: TemplateId;
   font: FontKey | 'auto';
   harga: HargaFormat;
+  autoEnhance: boolean; // perbaiki foto otomatis saat upload
+  closing: boolean; // tambah slide penutup
+  closingText: string;
+  agentName: string;
+  waNumber: string;
+  captionLang: CaptionLang;
+  hashtags: string; // hashtag tambahan
+}
+
+export interface PhotoVersion {
+  full: HTMLCanvasElement; // maks 2560px, dipakai saat export
+  preview: HTMLCanvasElement; // maks 1400px, untuk preview cepat
 }
 
 export interface Photo {
   id: string;
   name: string;
-  full: HTMLImageElement; // resolusi asli, dipakai saat export
-  preview: HTMLCanvasElement; // versi kecil untuk preview cepat
-  url: string;
+  orig: PhotoVersion;
+  enh: PhotoVersion | null; // versi yang sudah diperbaiki (dibuat saat pertama kali dipakai)
+  enhanced: boolean;
+  full: HTMLCanvasElement; // versi aktif (asli / diperbaiki)
+  preview: HTMLCanvasElement;
   fx: number; // titik fokus horizontal 0..1
   fy: number; // titik fokus vertikal 0..1
+  room: string; // label ruangan, mis. "Living Room"
 }
+
+export type CaptionLang = 'en' | 'id';
 
 export const EMPTY_LISTING: Listing = {
   tipe: 'DIJUAL',
@@ -65,4 +82,11 @@ export const DEFAULT_SETTINGS: Settings = {
   template: 'signature',
   font: 'auto',
   harga: 'lengkap',
+  autoEnhance: false,
+  closing: true,
+  closingText: 'For Viewing & Inquiry',
+  agentName: '',
+  waNumber: '',
+  captionLang: 'en',
+  hashtags: '',
 };

@@ -6,6 +6,7 @@ import {
   formatHarga,
   loadAllFonts,
   placeholderPhoto,
+  renderClosing,
   renderSlide,
   resolveFont,
   SIZES,
@@ -17,7 +18,21 @@ import {
   type Rect,
   type Src,
 } from './render';
-import { canShareFiles, download, fileName, loadPhoto, renderAll, renderToBlob, slug, zipFiles } from './photos';
+import { buildCaption } from './caption';
+import {
+  canShareFiles,
+  closingToBlob,
+  download,
+  fileName,
+  loadPhoto,
+  renderAll,
+  renderToBlob,
+  setEnhanced,
+  slideCount,
+  slug,
+  zipFiles,
+} from './photos';
+import { InstallButton } from './pwa';
 import { DEFAULT_SETTINGS, EMPTY_LISTING, type Listing, type Photo, type Settings, type SizeKey } from './types';
 
 function useStored<T extends object>(key: string, initial: T) {
@@ -42,6 +57,8 @@ function useStored<T extends object>(key: string, initial: T) {
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const UNITS = ['Studio', '1BR', '2BR', '3BR', 'Penthouse'];
 const FURNISH = ['Full Furnished', 'Semi Furnished', 'Unfurnished'];
+const ROOMS = ['Living Room', 'Dining Room', 'Kitchen', 'Master Bedroom', 'Bedroom', 'Bathroom', 'Balcony', 'View', 'Study Room', 'Lobby', 'Swimming Pool', 'Gym'];
+const CLOSING = '__closing';
 
 /* ---------- Kanvas preview yang dipakai ulang (stage, thumbnail, kartu template) ---------- */
 interface SlideCanvasProps extends React.CanvasHTMLAttributes<HTMLCanvasElement> {
@@ -56,9 +73,10 @@ interface SlideCanvasProps extends React.CanvasHTMLAttributes<HTMLCanvasElement>
   fontsReady: boolean;
   rectRef?: React.MutableRefObject<Rect | null>;
   canvasRef?: React.RefObject<HTMLCanvasElement>;
+  room?: string;
 }
 
-function SlideCanvas({ src, fx, fy, index, total, listing, settings, width, fontsReady, rectRef, canvasRef, ...rest }: SlideCanvasProps) {
+function SlideCanvas({ src, fx, fy, index, total, listing, settings, width, fontsReady, rectRef, canvasRef, room, ...rest }: SlideCanvasProps) {
   const own = useRef<HTMLCanvasElement>(null);
   const ref = canvasRef ?? own;
   const { w, h } = SIZES[settings.size];
@@ -68,9 +86,31 @@ function SlideCanvas({ src, fx, fy, index, total, listing, settings, width, font
     if (!c) return;
     c.width = width;
     c.height = height;
-    const r = renderSlide(c.getContext('2d')!, src, { W: width, H: height, size: settings.size, index, total, listing, settings, fx, fy });
+    const r = renderSlide(c.getContext('2d')!, src, { W: width, H: height, size: settings.size, index, total, listing, settings, fx, fy, room });
     if (rectRef) rectRef.current = r;
-  }, [ref, src, fx, fy, index, total, listing, settings, width, height, fontsReady, rectRef]);
+  }, [ref, src, fx, fy, index, total, listing, settings, width, height, fontsReady, rectRef, room]);
+  return <canvas ref={ref} {...rest} />;
+}
+
+/** Kanvas slide penutup (kontak + QR). */
+function ClosingCanvas({
+  cover,
+  listing,
+  settings,
+  width,
+  fontsReady,
+  ...rest
+}: { cover: Src; listing: Listing; settings: Settings; width: number; fontsReady: boolean } & React.CanvasHTMLAttributes<HTMLCanvasElement>) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { w, h } = SIZES[settings.size];
+  const height = Math.round((width * h) / w);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    c.width = width;
+    c.height = height;
+    renderClosing(c.getContext('2d')!, cover, { W: width, H: height, size: settings.size, listing, settings });
+  }, [cover, listing, settings, width, height, fontsReady]);
   return <canvas ref={ref} {...rest} />;
 }
 
@@ -79,7 +119,9 @@ export default function App() {
   const [settings, setSettings] = useStored<Settings>('ls.settings.v3', DEFAULT_SETTINGS);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'data' | 'desain'>('data');
+  const [tab, setTab] = useState<'data' | 'desain' | 'posting'>('data');
+  const [captionDraft, setCaptionDraft] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [compact, setCompact] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -120,8 +162,11 @@ export default function App() {
     blurTimer.current = window.setTimeout(() => setTyping(false), 350);
   };
 
+  const hasClosing = settings.closing && photos.length > 0;
+  const isClosing = selectedId === CLOSING && hasClosing;
+  const total = slideCount(photos, settings);
   const selIndex = Math.max(0, photos.findIndex((p) => p.id === selectedId));
-  const selected = photos[selIndex] as Photo | undefined;
+  const selected = isClosing ? undefined : (photos[selIndex] as Photo | undefined);
   const sample = selected ?? null;
   const { w: SW, h: SH } = SIZES[settings.size];
 
@@ -146,7 +191,7 @@ export default function App() {
     const failed: string[] = [];
     for (const f of files) {
       try {
-        added.push(await loadPhoto(f));
+        added.push(await loadPhoto(f, settings.autoEnhance));
       } catch (e) {
         failed.push((e as Error).message);
       }
@@ -167,9 +212,33 @@ export default function App() {
     });
   }
 
+  function updatePhoto(id: string, fn: (p: Photo) => Photo) {
+    setPhotos((ps) => ps.map((x) => (x.id === id ? fn(x) : x)));
+  }
+
+  async function toggleEnhance(photo: Photo) {
+    setBusy('Memperbaiki foto…');
+    await new Promise((r) => setTimeout(r, 30)); // beri waktu UI menampilkan status
+    updatePhoto(photo.id, (p) => setEnhanced(p, !p.enhanced));
+    setBusy(null);
+  }
+
+  async function setEnhanceAll(on: boolean) {
+    setS('autoEnhance', on);
+    if (!photos.length) return;
+    setBusy(on ? 'Memperbaiki semua foto…' : 'Mengembalikan foto asli…');
+    await new Promise((r) => setTimeout(r, 30));
+    setPhotos((ps) => ps.map((p) => setEnhanced(p, on)));
+    setBusy(null);
+  }
+
   function removeSelected() {
+    if (isClosing) {
+      setS('closing', false);
+      setSelectedId(photos[photos.length - 1]?.id ?? null);
+      return;
+    }
     if (!selected) return;
-    URL.revokeObjectURL(selected.url);
     const next = photos.filter((p) => p.id !== selected.id);
     setPhotos(next);
     setSelectedId(next[Math.min(selIndex, next.length - 1)]?.id ?? null);
@@ -226,15 +295,32 @@ export default function App() {
       await navigator.share({ files, title: listing.nama || 'Listing' });
     });
   const downloadOne = () =>
-    selected &&
     run('Membuat gambar…', async () => {
-      download(await renderToBlob(selected, selIndex, photos.length, listing, settings), fileName(listing, selIndex));
+      if (isClosing) download(await closingToBlob(photos[0], listing, settings), fileName(listing, photos.length));
+      else if (selected) download(await renderToBlob(selected, selIndex, total, listing, settings), fileName(listing, selIndex));
     });
+
+  const autoCaption = buildCaption(listing, settings);
+  const caption = captionDraft ?? autoCaption;
+  async function copyCaption() {
+    try {
+      await navigator.clipboard.writeText(caption);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = caption;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
 
   function reset() {
     if ((photos.length || listing.nama) && !confirm('Mulai listing baru? Foto dan data yang sekarang akan dihapus.')) return;
-    photos.forEach((p) => URL.revokeObjectURL(p.url));
     setPhotos([]);
+    setCaptionDraft(null);
     setSelectedId(null);
     setEditing(false);
     setListing((l) => ({ ...EMPTY_LISTING, tipe: l.tipe }));
@@ -259,34 +345,42 @@ export default function App() {
             <p>Template posting apartemen</p>
           </div>
         </div>
-        <button className="btn ghost sm" onClick={reset}>
-          Listing baru
-        </button>
+        <div className="top-actions">
+          <InstallButton />
+          <button className="btn ghost sm" onClick={reset}>
+            Listing baru
+          </button>
+        </div>
       </header>
 
       <main className="layout">
         {/* ================= STAGE (menempel di atas) ================= */}
         <section ref={stageEl} className={`stage ${compact ? 'compact' : ''}`}>
           <div className="stage-frame" style={{ '--ar': SH / SW } as React.CSSProperties}>
-            <SlideCanvas
-              canvasRef={stageCanvas}
-              rectRef={stageRect}
-              src={sampleSrc}
-              fx={sample?.fx ?? 0.5}
-              fy={sample?.fy ?? 0.5}
-              index={selected ? selIndex : 0}
-              total={Math.max(1, photos.length)}
-              listing={listing}
-              settings={settings}
-              width={720}
-              fontsReady={fontsReady}
-              className={editing ? 'editing' : ''}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-            />
-            {!selected && (
+            {isClosing ? (
+              <ClosingCanvas cover={photos[0].preview} listing={listing} settings={settings} width={720} fontsReady={fontsReady} />
+            ) : (
+              <SlideCanvas
+                canvasRef={stageCanvas}
+                rectRef={stageRect}
+                src={sampleSrc}
+                fx={sample?.fx ?? 0.5}
+                fy={sample?.fy ?? 0.5}
+                index={selected ? selIndex : 0}
+                total={Math.max(1, total)}
+                listing={listing}
+                settings={settings}
+                width={720}
+                fontsReady={fontsReady}
+                room={selected?.room}
+                className={editing ? 'editing' : ''}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+              />
+            )}
+            {!selected && !isClosing && (
               <button className="stage-empty" onClick={() => fileInput.current?.click()}>
                 <strong>+ Upload foto</strong>
                 <span>Contoh tampilan cover</span>
@@ -295,10 +389,29 @@ export default function App() {
             {editing && <span className="drag-hint">Geser foto</span>}
           </div>
 
+          {isClosing && (
+            <div className="tools">
+              <span className="tag cover">Slide penutup · {total}/{total}</span>
+              <button className="chip" onClick={() => setTab('posting')}>
+                Edit kontak
+              </button>
+              <span className="spacer" />
+              <button className="icon" title="Download slide ini" onClick={downloadOne}>
+                ↓
+              </button>
+              <button className="icon danger" title="Hapus slide penutup" onClick={removeSelected}>
+                ✕
+              </button>
+              <button className="icon only-mobile" title={compact ? 'Perbesar preview' : 'Perkecil preview'} onClick={() => setCompact((v) => !v)}>
+                {compact ? '▾' : '▴'}
+              </button>
+            </div>
+          )}
+
           {selected && (
             <div className="tools">
               <span className={`tag ${selIndex === 0 ? 'cover' : ''}`}>
-                {selIndex === 0 ? 'Cover' : `Foto ${selIndex + 1}`} · {selIndex + 1}/{photos.length}
+                {selIndex === 0 ? 'Cover' : `Foto ${selIndex + 1}`} · {selIndex + 1}/{total}
               </span>
               <button className="icon" title="Geser ke kiri" disabled={selIndex === 0} onClick={() => move(selIndex - 1)}>
                 ←
@@ -314,6 +427,14 @@ export default function App() {
               <button className={`chip ${editing ? 'on' : ''}`} onClick={() => setEditing((v) => !v)}>
                 {editing ? 'Selesai' : 'Atur posisi'}
               </button>
+              <button
+                className={`chip ${selected.enhanced ? 'on' : ''}`}
+                title="Cerahkan & ratakan warna foto"
+                disabled={!!busy}
+                onClick={() => toggleEnhance(selected)}
+              >
+                ✨ {selected.enhanced ? 'Diperbaiki' : 'Perbaiki'}
+              </button>
               <span className="spacer" />
               <button className="icon" title="Download foto ini" onClick={downloadOne}>
                 ↓
@@ -324,6 +445,26 @@ export default function App() {
               <button className="icon only-mobile" title={compact ? 'Perbesar preview' : 'Perkecil preview'} onClick={() => setCompact((v) => !v)}>
                 {compact ? '▾' : '▴'}
               </button>
+            </div>
+          )}
+
+          {selected && selIndex > 0 && (
+            <div className="rooms">
+              <input
+                className="room-input"
+                value={selected.room}
+                placeholder="Label ruangan…"
+                onChange={(e) => updatePhoto(selected.id, (p) => ({ ...p, room: e.target.value }))}
+              />
+              {ROOMS.map((r) => (
+                <button
+                  key={r}
+                  className={`chip ${selected.room === r ? 'on' : ''}`}
+                  onClick={() => updatePhoto(selected.id, (p) => ({ ...p, room: p.room === r ? '' : r }))}
+                >
+                  {r}
+                </button>
+              ))}
             </div>
           )}
 
@@ -344,15 +485,30 @@ export default function App() {
                   fx={p.fx}
                   fy={p.fy}
                   index={i}
-                  total={photos.length}
+                  total={total}
                   listing={listing}
                   settings={settings}
                   width={180}
                   fontsReady={fontsReady}
+                  room={p.room}
                 />
                 <span>{i === 0 ? 'Cover' : i + 1}</span>
               </button>
             ))}
+            {hasClosing && (
+              <button
+                className={`thumb ${isClosing ? 'on' : ''}`}
+                style={{ aspectRatio: `${SW} / ${SH}` }}
+                onClick={() => {
+                  setSelectedId(CLOSING);
+                  setEditing(false);
+                }}
+                title="Slide penutup"
+              >
+                <ClosingCanvas cover={photos[0].preview} listing={listing} settings={settings} width={180} fontsReady={fontsReady} />
+                <span>Kontak</span>
+              </button>
+            )}
             <button className="thumb add" style={{ aspectRatio: `${SW} / ${SH}` }} onClick={() => fileInput.current?.click()}>
               +<small>Foto</small>
             </button>
@@ -383,6 +539,9 @@ export default function App() {
             </button>
             <button role="tab" aria-selected={tab === 'desain'} className={tab === 'desain' ? 'on' : ''} onClick={() => setTab('desain')}>
               Desain
+            </button>
+            <button role="tab" aria-selected={tab === 'posting'} className={tab === 'posting' ? 'on' : ''} onClick={() => setTab('posting')}>
+              Posting
             </button>
           </div>
 
@@ -475,7 +634,7 @@ export default function App() {
               )}
               <p className="hint">Kolom yang kosong tidak ditampilkan di cover.</p>
             </div>
-          ) : (
+          ) : tab === 'desain' ? (
             <div className="card">
               <div className="field">
                 <span className="label">Template</span>
@@ -588,6 +747,86 @@ export default function App() {
                     );
                   })}
                 </div>
+              </div>
+              <div className="field">
+                <span className="label">Perbaiki foto otomatis</span>
+                <div className="seg">
+                  <button className={settings.autoEnhance ? 'on' : ''} disabled={!!busy} onClick={() => setEnhanceAll(true)}>
+                    ✨ Semua foto
+                  </button>
+                  <button className={!settings.autoEnhance ? 'on' : ''} disabled={!!busy} onClick={() => setEnhanceAll(false)}>
+                    Foto asli
+                  </button>
+                </div>
+                <span className="hint">Mencerahkan foto gelap, meratakan kontras, dan menghangatkan warna. Bisa juga per foto lewat tombol ✨.</span>
+              </div>
+            </div>
+          ) : (
+            <div className="card">
+              <h3 className="sec">Kontak agen</h3>
+              <label className="field">
+                <span className="label">Nama agen</span>
+                <input value={settings.agentName} onChange={(e) => setS('agentName', e.target.value)} placeholder="Nama kamu" />
+              </label>
+              <label className="field">
+                <span className="label">Nomor WhatsApp</span>
+                <input inputMode="tel" value={settings.waNumber} onChange={(e) => setS('waNumber', e.target.value)} placeholder="0812 3456 7890" />
+              </label>
+
+              <h3 className="sec">Slide penutup</h3>
+              <div className="field">
+                <div className="seg">
+                  <button className={settings.closing ? 'on' : ''} onClick={() => setS('closing', true)}>
+                    Tampilkan
+                  </button>
+                  <button className={!settings.closing ? 'on' : ''} onClick={() => setS('closing', false)}>
+                    Tidak
+                  </button>
+                </div>
+                <span className="hint">Slide terakhir berisi ajakan, nama agen, nomor WhatsApp, dan QR code yang langsung membuka chat WA.</span>
+              </div>
+              {settings.closing && (
+                <label className="field">
+                  <span className="label">Teks ajakan</span>
+                  <input value={settings.closingText} onChange={(e) => setS('closingText', e.target.value)} placeholder="For Viewing & Inquiry" />
+                </label>
+              )}
+
+              <h3 className="sec">Caption Instagram</h3>
+              <div className="field">
+                <span className="label">Bahasa</span>
+                <div className="seg">
+                  {(
+                    [
+                      ['en', 'English'],
+                      ['id', 'Indonesia'],
+                    ] as const
+                  ).map(([v, l]) => (
+                    <button key={v} className={settings.captionLang === v ? 'on' : ''} onClick={() => setS('captionLang', v)}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="field">
+                <span className="label">Hashtag tambahan</span>
+                <input value={settings.hashtags} onChange={(e) => setS('hashtags', e.target.value)} placeholder="#senopati #luxuryliving" />
+              </label>
+              <label className="field">
+                <span className="label">
+                  Caption {captionDraft !== null && <em className="edited">(sudah diedit)</em>}
+                </span>
+                <textarea className="caption" rows={14} value={caption} onChange={(e) => setCaptionDraft(e.target.value)} />
+              </label>
+              <div className="caption-actions">
+                <button className="btn primary" onClick={copyCaption}>
+                  {copied ? 'Tersalin ✓' : 'Salin caption'}
+                </button>
+                {captionDraft !== null && (
+                  <button className="btn ghost" onClick={() => setCaptionDraft(null)}>
+                    Buat ulang dari data
+                  </button>
+                )}
               </div>
             </div>
           )}
