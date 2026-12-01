@@ -32,19 +32,20 @@ export interface FontPair {
   dWeight: number;
   body: string; // font teks kecil
   condensed?: boolean; // font tinggi-ramping (huruf kapital)
+  lh?: number; // jarak antarbaris judul (font dengan huruf tinggi butuh lebih lega)
 }
 
 const SERIF = ', Georgia, "Times New Roman", serif';
 const SANS = ', "Helvetica Neue", Arial, sans-serif';
 
 export const FONTS: Record<FontKey, FontPair> = {
-  signature: { name: 'Signature', hint: 'Baskerville · Jost', display: `"Libre Baskerville"${SERIF}`, dWeight: 400, body: `Jost${SANS}` },
+  signature: { name: 'Signature', hint: 'Baskerville · Jost', display: `"Libre Baskerville"${SERIF}`, dWeight: 400, body: `Jost${SANS}`, lh: 1.26 },
   klasik: { name: 'Klasik', hint: 'Playfair · Inter', display: `"Playfair Display"${SERIF}`, dWeight: 700, body: `Inter${SANS}` },
   mewah: { name: 'Mewah', hint: 'Cormorant · Montserrat', display: `"Cormorant Garamond"${SERIF}`, dWeight: 700, body: `Montserrat${SANS}` },
   modern: { name: 'Modern', hint: 'Montserrat', display: `Montserrat${SANS}`, dWeight: 800, body: `Montserrat${SANS}` },
   tegas: { name: 'Tegas', hint: 'Bebas Neue · Inter', display: `"Bebas Neue"${SANS}`, dWeight: 400, body: `Inter${SANS}`, condensed: true },
   editorial: { name: 'Editorial', hint: 'DM Serif · DM Sans', display: `"DM Serif Display"${SERIF}`, dWeight: 400, body: `"DM Sans"${SANS}` },
-  ramah: { name: 'Ramah', hint: 'Poppins', display: `Poppins${SANS}`, dWeight: 700, body: `Poppins${SANS}` },
+  ramah: { name: 'Ramah', hint: 'Poppins', display: `Poppins${SANS}`, dWeight: 700, body: `Poppins${SANS}`, lh: 1.2 },
 };
 
 export async function loadAllFonts(): Promise<void> {
