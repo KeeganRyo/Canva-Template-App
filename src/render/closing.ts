@@ -22,19 +22,58 @@ function safeZone(size: SizeKey, s: number) {
   return size === '9:16' ? { pad, top: 220 * s, bottom: 320 * s } : { pad, top: pad, bottom: pad };
 }
 
-/** Foto cover yang diburamkan sebagai latar (diperkecil lalu diperbesar = blur di semua browser). */
+/**
+ * Blur kotak (box blur) 1 arah dengan running sum: cepat dan tanpa pola kotak.
+ * Diulang 3x horizontal + vertikal = mendekati blur gaussian.
+ */
+function boxBlurPass(src: Uint8ClampedArray, dst: Uint8ClampedArray, w: number, h: number, r: number, horizontal: boolean) {
+  const len = horizontal ? w : h;
+  const lines = horizontal ? h : w;
+  const step = horizontal ? 4 : w * 4;
+  const div = r * 2 + 1;
+  for (let line = 0; line < lines; line++) {
+    const start = horizontal ? line * w * 4 : line * 4;
+    for (let c = 0; c < 3; c++) {
+      let sum = 0;
+      for (let i = -r; i <= r; i++) sum += src[start + Math.min(len - 1, Math.max(0, i)) * step + c];
+      for (let i = 0; i < len; i++) {
+        dst[start + i * step + c] = sum / div;
+        const add = Math.min(len - 1, i + r + 1);
+        const sub = Math.max(0, i - r);
+        sum += src[start + add * step + c] - src[start + sub * step + c];
+      }
+    }
+    for (let i = 0; i < len; i++) dst[start + i * step + 3] = 255;
+  }
+}
+
+/** Foto cover yang diburamkan halus sebagai latar slide penutup. */
 function blurredBackground(ctx: Ctx, src: Src, W: number, H: number) {
-  const tiny = document.createElement('canvas');
-  tiny.width = 36;
-  tiny.height = Math.max(1, Math.round((36 * H) / W));
-  const t = tiny.getContext('2d')!;
+  // Blur dihitung di versi 1/4 ukuran (cepat), lalu diperbesar: karena sudah buram, hasilnya tetap mulus
+  const w = Math.max(48, Math.round(W / 4));
+  const h = Math.max(48, Math.round((w * H) / W));
+  const small = document.createElement('canvas');
+  small.width = w;
+  small.height = h;
+  const sx = small.getContext('2d', { willReadFrequently: true })!;
+  sx.imageSmoothingEnabled = true;
+  sx.imageSmoothingQuality = 'high';
   const { w: sw, h: sh } = srcSize(src);
-  const r = coverRect(sw, sh, tiny.width, tiny.height, 0.5, 0.5);
-  t.drawImage(src, r.x, r.y, r.w, r.h);
+  const r = coverRect(sw, sh, w, h, 0.5, 0.5);
+  sx.drawImage(src, r.x, r.y, r.w, r.h);
+  const img = sx.getImageData(0, 0, w, h);
+  const a = img.data;
+  const tmp = new Uint8ClampedArray(a.length);
+  const radius = Math.max(2, Math.round(w * 0.03));
+  for (let k = 0; k < 3; k++) {
+    boxBlurPass(a, tmp, w, h, radius, true);
+    boxBlurPass(tmp, a, w, h, radius, false);
+  }
+  sx.putImageData(img, 0, 0);
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(tiny, 0, 0, W, H);
+  ctx.drawImage(small, 0, 0, W, H);
   ctx.restore();
 }
 
