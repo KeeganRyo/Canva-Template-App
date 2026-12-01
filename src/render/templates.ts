@@ -18,8 +18,9 @@ import {
 } from './draw';
 import type { FontKey, FontPair } from './fonts';
 import type { Model } from './model';
+import { hairline, noir, prestige } from './elegant';
 
-export type TemplateId = 'signature' | 'elegan' | 'minimal' | 'bold' | 'frame';
+export type TemplateId = 'signature' | 'prestige' | 'hairline' | 'noir' | 'elegan' | 'minimal' | 'bold' | 'frame';
 
 export interface Template {
   id: TemplateId;
@@ -38,7 +39,7 @@ const capH = (fs: number) => fs * 0.74;
 
 /* =====================================================================
  * 0. SIGNATURE: teks putih langsung di atas foto (gaya @live_property)
- *    APARTMENT / NAMA. / IDR 13,500,000,000
+ *    APARTMENT / NAMA / IDR 13,500,000,000
  * ===================================================================== */
 const signature: Template = {
   id: 'signature',
@@ -73,8 +74,7 @@ const signature: Template = {
     }
     const priceBase = bottom;
 
-    let title = ft.condensed ? m.title.toUpperCase() : m.title.toUpperCase();
-    if (!/[.!?]$/.test(title)) title += '.';
+    const title = m.title.toUpperCase(); // tampil persis seperti yang diketik (tanpa titik otomatis)
     spacing(ctx, 1 * s);
     // Judul dibatasi ±75% lebar agar proporsinya seperti contoh (nama panjang pindah ke 2 baris)
     // Utamakan 1 baris (dikecilkan sampai batas tertentu); nama yang panjang baru dipecah jadi 2 baris.
@@ -124,28 +124,9 @@ const signature: Template = {
 
     if (wm.pos === 'tengah') {
       centerWatermark(ctx, wm.text, { x: 0, y: 0, w: W, h: g0 + 120 * s }, s, ft.body);
-    } else if (wm.text) {
-      // Kanan atas tertutup penanda "1/10" carousel Instagram, jadi taruh di kanan bawah,
-      // sejajar baris terbawah (harga, atau judul bila harga kosong) asalkan masih ada ruang.
-      let rowW: number;
-      let rowBase: number;
-      if (priceText) {
-        spacing(ctx, 0);
-        setFont(ctx, light, priceSize, ft.body);
-        rowW = ctx.measureText(priceText).width;
-        rowBase = priceBase;
-      } else {
-        spacing(ctx, 1 * s);
-        setFont(ctx, ft.dWeight, fs, ft.display);
-        rowW = ctx.measureText(lines[lines.length - 1]).width;
-        rowBase = lastBase;
-      }
-      spacing(ctx, 1 * s);
-      setFont(ctx, 600, 28 * s, ft.body);
-      const wmW = ctx.measureText(wm.text).width;
-      spacing(ctx, 0);
-      if (rowW + wmW + 48 * s <= cw) cornerWatermark(ctx, wm.text, W - pad, rowBase, s, ft.body, { size: 28 });
-      else cornerWatermark(ctx, wm.text, pad, f.top + 20 * s, s, ft.body, { align: 'left', baseline: 'middle', size: 28 });
+    } else {
+      // Kiri atas: kanan atas tertutup penanda "1/10" carousel Instagram, bawah dipakai teks
+      cornerWatermark(ctx, wm.text, pad, f.top + 20 * s, s, ft.body, { align: 'left', baseline: 'middle', size: 28 });
     }
     return full;
   },
@@ -725,5 +706,16 @@ const frame: Template = {
   },
 };
 
-export const TEMPLATES: Record<TemplateId, Template> = { signature, elegan, minimal, bold, frame };
-export const TEMPLATE_LIST: Template[] = [signature, elegan, minimal, bold, frame];
+export const TEMPLATES: Record<TemplateId, Template> = {
+  signature,
+  prestige: { id: 'prestige', ...prestige },
+  hairline: { id: 'hairline', ...hairline },
+  noir: { id: 'noir', ...noir },
+  elegan,
+  minimal,
+  bold,
+  frame,
+};
+export const TEMPLATE_LIST: Template[] = (['signature', 'prestige', 'hairline', 'noir', 'elegan', 'minimal', 'bold', 'frame'] as TemplateId[]).map(
+  (id) => TEMPLATES[id],
+);

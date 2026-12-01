@@ -13,8 +13,8 @@ Semua proses berjalan di browser: tanpa server, tanpa login, dan foto tidak di-u
 
 | Fitur | Keterangan |
 | --- | --- |
-| 5 template | **Signature** (teks putih langsung di atas foto: APARTMENT / NAMA. / IDR …), **Elegan** (gelap + emas), **Minimal** (panel putih), **Bold** (promo, label harga kuning), **Majalah** (foto berbingkai, kertas krem) |
-| 7 pasangan font | Signature (Libre Baskerville + Jost), Klasik, Mewah, Modern, Tegas, Editorial, Ramah. Bisa juga “Ikut template” |
+| 8 template | **Signature** (teks putih langsung di atas foto: APARTMENT / NAMA / IDR …), **Prestige** (simetris, label diapit garis emas), **Hairline** (bingkai garis tipis ala galeri), **Noir** (panel hitam + emas), **Elegan** (gelap + emas), **Minimal** (panel putih), **Bold** (promo, label harga kuning), **Majalah** (foto berbingkai, kertas krem) |
+| 8 pasangan font | Signature (Libre Baskerville + Jost), Couture (Bodoni Moda + Jost), Klasik, Mewah, Modern, Tegas, Editorial, Ramah. Bisa juga “Ikut template” |
 | Ukuran | 3:4 (feed, 1080×1440), 4:5 (feed, 1080×1350), 1:1 (1080×1080), 9:16 (story, 1080×1920, dengan jarak aman dari UI Instagram) |
 | Preview menempel di atas | Di HP, preview selalu terlihat saat mengisi form. Saat mengetik, preview otomatis mengecil |
 | Urutan & posisi foto | Pilih foto di strip, geser kiri/kanan, “Jadikan cover”, atau “Atur posisi” lalu geser fotonya |
@@ -56,7 +56,8 @@ src/
   styles.css          tampilan app
   render/
     index.ts          renderSlide(): memilih template + font, ukuran & area aman
-    templates.ts      4 template desain
+    templates.ts      daftar template + Signature, Elegan, Minimal, Bold, Majalah
+    elegant.ts        template elegan: Prestige, Hairline, Noir
     fonts.ts          6 pasangan font
     model.ts          merapikan data listing (harga, spesifikasi, tag)
     draw.ts           helper menggambar (teks, foto, watermark, baris spesifikasi)

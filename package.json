@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fontsource/bebas-neue": "^5.1.0",
+    "@fontsource/bodoni-moda": "^5.1.0",
     "@fontsource/cormorant-garamond": "^5.1.0",
     "@fontsource/dm-sans": "^5.1.0",
     "@fontsource/dm-serif-display": "^5.1.0",
