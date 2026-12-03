@@ -16,7 +16,7 @@ Semua proses berjalan di browser: tanpa server, tanpa login, dan foto tidak di-u
 | 12 template | **Signature** (teks putih langsung di atas foto: APARTMENT / NAMA / IDR …), **Prestige** (simetris, label diapit garis emas), **Hairline** (bingkai garis tipis ala galeri), **Noir** (panel hitam + emas), **Cartouche** (kotak gelap berbingkai emas ganda), **Ivory** (foto lengkung di atas kertas krem), **Atelier** (panel samping + daftar spek), **Serenade** (judul huruf sambung), **Elegan** (gelap + emas), **Minimal** (panel putih), **Bold** (promo, label harga kuning), **Majalah** (foto berbingkai, kertas krem) |
 | 10 pasangan font | Signature (Libre Baskerville + Jost), Couture (Bodoni Moda + Jost), Royal (Cinzel + Jost), Script (Great Vibes + Jost), Klasik, Mewah, Modern, Tegas, Editorial, Ramah. Bisa juga “Ikut template” |
 | Font watermark | Ikut template, atau pilih: Jost, Montserrat, Inter, Cinzel, Italiana, Baskerville Italic, Cormorant Italic, Great Vibes, Pinyon Script |
-| Caption Instagram | Tab **Posting**: caption otomatis (English/Indonesia) dari data unit + kontak + hashtag, bisa diedit, tombol **Salin** |
+| Caption Instagram | Tab **Posting**: caption otomatis format @live_property (FOR SALE / NAMA / Location / ▪️ spek / ▪️ fasilitas / kontak / hashtag), English atau Indonesia, harga opsional, bisa diedit, tombol **Salin** |
 | Slide penutup | Slide terakhir otomatis: ajakan, nama agen, nomor WhatsApp, QR code ke chat WA (gaya mengikuti template) |
 | Label ruangan | Per foto (selain cover): Living Room, Master Bedroom, dll. atau ketik sendiri |
 | Perbaiki foto | Tombol ✨ per foto atau untuk semua foto: mencerahkan, meratakan kontras, menghangatkan warna |

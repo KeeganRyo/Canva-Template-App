@@ -13,6 +13,7 @@ export interface Listing {
   lantai: string;
   view: string;
   furnish: string; // Full / Semi / Unfurnished
+  fitur: string; // fasilitas lain untuk caption, mis. "private lift, a balcony"
   harga: string;
   per: string; // '' | 'bulan' | 'tahun' (khusus disewakan)
 }
@@ -36,6 +37,7 @@ export interface Settings {
   waNumber: string;
   captionLang: CaptionLang;
   hashtags: string; // hashtag tambahan
+  captionPrice: boolean; // sertakan harga di caption
 }
 
 export interface PhotoVersion {
@@ -70,6 +72,7 @@ export const EMPTY_LISTING: Listing = {
   lantai: '',
   view: '',
   furnish: '',
+  fitur: '',
   harga: '',
   per: 'bulan',
 };
@@ -89,4 +92,5 @@ export const DEFAULT_SETTINGS: Settings = {
   waNumber: '',
   captionLang: 'en',
   hashtags: '',
+  captionPrice: false,
 };

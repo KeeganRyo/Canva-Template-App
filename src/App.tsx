@@ -612,6 +612,10 @@ export default function App() {
                 </div>
               </div>
               <label className="field">
+                <span className="label">Fasilitas lain (untuk caption)</span>
+                <input value={listing.fitur} onChange={field('fitur')} placeholder="private lift, a balcony, service area" />
+              </label>
+              <label className="field">
                 <span className="label">Harga</span>
                 <input inputMode="decimal" value={listing.harga} onChange={field('harga')} placeholder="13500000000" />
                 {hargaPreview && <span className="hint">Tampil sebagai: {hargaPreview}{listing.tipe === 'DISEWAKAN' && listing.per ? ` / ${listing.per}` : ''}</span>}
@@ -810,8 +814,19 @@ export default function App() {
               </div>
               <label className="field">
                 <span className="label">Hashtag tambahan</span>
-                <input value={settings.hashtags} onChange={(e) => setS('hashtags', e.target.value)} placeholder="#senopati #luxuryliving" />
+                <input value={settings.hashtags} onChange={(e) => setS('hashtags', e.target.value)} placeholder="#luxuryliving #senopati" />
               </label>
+              <div className="field">
+                <span className="label">Harga di caption</span>
+                <div className="seg">
+                  <button className={!settings.captionPrice ? 'on' : ''} onClick={() => setS('captionPrice', false)}>
+                    Tidak
+                  </button>
+                  <button className={settings.captionPrice ? 'on' : ''} onClick={() => setS('captionPrice', true)}>
+                    Tampilkan
+                  </button>
+                </div>
+              </div>
               <label className="field">
                 <span className="label">
                   Caption {captionDraft !== null && <em className="edited">(sudah diedit)</em>}
