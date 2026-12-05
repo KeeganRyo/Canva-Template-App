@@ -33,7 +33,7 @@ import {
   zipFiles,
 } from './photos';
 import { InstallButton } from './pwa';
-import { DEFAULT_SETTINGS, EMPTY_LISTING, type Listing, type Photo, type Settings, type SizeKey } from './types';
+import { DEFAULT_SETTINGS, EMPTY_LISTING, type Listing, type Photo, type Settings, type SizeKey, type WmPlace } from './types';
 
 function useStored<T extends object>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
@@ -59,6 +59,17 @@ const UNITS = ['Studio', '1BR', '2BR', '3BR', 'Penthouse'];
 const FURNISH = ['Full Furnished', 'Semi Furnished', 'Unfurnished'];
 const ROOMS = ['Living Room', 'Dining Room', 'Kitchen', 'Master Bedroom', 'Bedroom', 'Bathroom', 'Balcony', 'View', 'Study Room', 'Lobby', 'Swimming Pool', 'Gym'];
 const CLOSING = '__closing';
+const WM_PLACES: [WmPlace, string, string][] = [
+  ['kiri-atas', '↖', 'Kiri atas'],
+  ['tengah-atas', '↑', 'Tengah atas'],
+  ['kanan-atas', '↗', 'Kanan atas'],
+  ['otomatis', '✦', 'Otomatis'],
+  ['tengah', '◎', 'Tengah besar'],
+  ['pola', '▦', 'Pola berulang'],
+  ['kiri-bawah', '↙', 'Kiri bawah'],
+  ['tengah-bawah', '↓', 'Tengah bawah'],
+  ['kanan-bawah', '↘', 'Kanan bawah'],
+];
 
 /* ---------- Kanvas preview yang dipakai ulang (stage, thumbnail, kartu template) ---------- */
 interface SlideCanvasProps extends React.CanvasHTMLAttributes<HTMLCanvasElement> {
@@ -328,6 +339,7 @@ export default function App() {
   }
 
   const currentFont = resolveFont(settings);
+  const wmPlace: WmPlace = settings.wmPos === 'pojok' ? 'otomatis' : settings.wmPos;
   const hargaPreview = formatHarga(listing.harga, settings.harga);
   const sampleSrc = sample?.preview ?? placeholderPhoto();
 
@@ -724,10 +736,47 @@ export default function App() {
               </label>
               <div className="field">
                 <span className="label">Posisi watermark</span>
+                <div className="pos-grid">
+                  {WM_PLACES.map(([v, icon, l]) => (
+                    <button key={v} className={wmPlace === v ? 'on' : ''} onClick={() => setS('wmPos', v)} title={l}>
+                      <span className="pos-icon">{icon}</span>
+                      <small>{l}</small>
+                    </button>
+                  ))}
+                </div>
+                <span className="hint">
+                  {wmPlace === 'kanan-atas'
+                    ? 'Catatan: di carousel Instagram, kanan atas bisa tertutup penanda “1/10”.'
+                    : wmPlace === 'pola'
+                      ? 'Watermark tipis diagonal berulang di seluruh foto, supaya foto sulit dipakai orang lain.'
+                      : 'Kalau posisi ini menabrak teks di cover, watermark di slide itu otomatis dipindah ke posisi aman.'}
+                </span>
+              </div>
+              <div className="field">
+                <span className="label">Gaya watermark</span>
                 <div className="seg">
-                  {(['pojok', 'tengah'] as const).map((p) => (
-                    <button key={p} className={settings.wmPos === p ? 'on' : ''} onClick={() => setS('wmPos', p)}>
-                      {p === 'pojok' ? 'Pojok' : 'Tengah'}
+                  <button className={settings.wmCaps ? 'on' : ''} onClick={() => setS('wmCaps', true)}>
+                    <b style={{ letterSpacing: '2px', fontSize: '11px' }}>KAPITAL KECIL</b>
+                    <small>seperti tulisan lokasi</small>
+                  </button>
+                  <button className={!settings.wmCaps ? 'on' : ''} onClick={() => setS('wmCaps', false)}>
+                    <b>@normal</b>
+                    <small>huruf biasa</small>
+                  </button>
+                </div>
+              </div>
+              <div className="field">
+                <span className="label">Ukuran watermark</span>
+                <div className="seg">
+                  {(
+                    [
+                      ['kecil', 'Kecil'],
+                      ['sedang', 'Sedang'],
+                      ['besar', 'Besar'],
+                    ] as const
+                  ).map(([v, l]) => (
+                    <button key={v} className={settings.wmSize === v ? 'on' : ''} onClick={() => setS('wmSize', v)}>
+                      {l}
                     </button>
                   ))}
                 </div>
@@ -736,15 +785,25 @@ export default function App() {
                 <span className="label">Font watermark</span>
                 <div className="wm-grid">
                   <button className={`wm-font ${settings.wmFont === 'auto' ? 'on' : ''}`} onClick={() => setS('wmFont', 'auto')}>
-                    <span style={{ fontFamily: FONTS[currentFont].body, fontWeight: 600 }}>{settings.watermark || '@live_property'}</span>
+                    <span style={{ fontFamily: FONTS[currentFont].body, fontWeight: settings.wmCaps ? 500 : 600, letterSpacing: settings.wmCaps ? '2.5px' : undefined, fontSize: settings.wmCaps ? '12px' : undefined }}>
+                      {settings.wmCaps ? (settings.watermark || '@live_property').toUpperCase() : settings.watermark || '@live_property'}
+                    </span>
                     <small>Ikut template</small>
                   </button>
                   {(Object.keys(WM_FONTS) as WmFontKey[]).map((k) => {
                     const f = WM_FONTS[k].face;
                     return (
                       <button key={k} className={`wm-font ${settings.wmFont === k ? 'on' : ''}`} onClick={() => setS('wmFont', k)}>
-                        <span style={{ fontFamily: f.family, fontWeight: f.weight, fontStyle: f.style, fontSize: `${15 * f.scale}px`, letterSpacing: `${f.track * 0.5}px` }}>
-                          {settings.watermark || '@live_property'}
+                        <span
+                          style={{
+                            fontFamily: f.family,
+                            fontWeight: settings.wmCaps && !f.script ? Math.min(f.weight, 500) : f.weight,
+                            fontStyle: f.style,
+                            fontSize: `${(settings.wmCaps && !f.script ? 11.5 : 15) * f.scale}px`,
+                            letterSpacing: `${(settings.wmCaps && !f.script ? 5 : f.track) * 0.5}px`,
+                          }}
+                        >
+                          {settings.wmCaps && !f.script ? (settings.watermark || '@live_property').toUpperCase() : settings.watermark || '@live_property'}
                         </span>
                         <small>{WM_FONTS[k].name}</small>
                       </button>

@@ -1,7 +1,7 @@
 import qrcode from 'qrcode-generator';
 import { waDisplay, waLink } from '../contact';
 import type { Listing, Settings, SizeKey } from '../types';
-import { coverRect, fitLines, roundRect, setFont, setWmFont, spacing, srcSize, wmFace, type Ctx, type Src } from './draw';
+import { coverRect, fitLines, roundRect, setFont, setWmFont, spacing, srcSize, wmFace, wmLabel, wmTrack, WM_SIZE_K, type Ctx, type Src } from './draw';
 import { capH, centered, fitTracked, lineH } from './elegant';
 import { FONTS, WM_FONTS, type FontPair } from './fonts';
 import { TEMPLATES } from './templates';
@@ -201,12 +201,18 @@ export function renderClosing(ctx: Ctx, coverSrc: Src, o: ClosingOpts) {
   const wmText = settings.watermark.trim();
   if (wmText) {
     const face = wmFace(
-      { text: wmText, pos: settings.wmPos, face: settings.wmFont !== 'auto' ? WM_FONTS[settings.wmFont]?.face ?? null : null },
+      {
+        text: wmText,
+        pos: 'pojok',
+        face: settings.wmFont !== 'auto' ? WM_FONTS[settings.wmFont]?.face ?? null : null,
+        caps: settings.wmCaps ?? true,
+        sizeK: WM_SIZE_K[settings.wmSize ?? 'sedang'],
+      },
       ft,
     );
     setWmFont(ctx, face, 26 * s, s);
     ctx.fillStyle = C.text;
-    centered(ctx, wmText, cx, H - z.bottom, (settings.wmFont !== 'auto' ? face.track : 3) * s);
+    centered(ctx, wmLabel(face, wmText), cx, H - z.bottom, wmTrack(face) * s);
   }
   spacing(ctx, 0);
   ctx.restore();

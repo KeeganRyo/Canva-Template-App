@@ -35,16 +35,31 @@ export interface Watermark {
   text: string;
   pos: WmPos;
   face: WmFace | null; // null = ikut font template
+  caps?: boolean; // gaya kapital kecil berjarak
+  sizeK?: number; // pengali ukuran
 }
 
-/** Font watermark yang dipakai: pilihan pengguna, atau font teks kecil template. */
+/** Font + gaya watermark yang dipakai: pilihan pengguna, atau font teks kecil template. */
 export function wmFace(wm: Watermark, ft: FontPair): WmFace {
-  return wm.face ?? { family: ft.body, weight: 600, style: 'normal', scale: 1, track: 1 };
+  const base: WmFace = wm.face ?? { family: ft.body, weight: 600, style: 'normal', scale: 1, track: 1 };
+  return { ...base, caps: !!wm.caps && !base.script, sizeK: wm.sizeK ?? 1 };
 }
 
+/** Pengali ukuran watermark. */
+export const WM_SIZE_K = { kecil: 0.8, sedang: 1, besar: 1.25 } as const;
+
+/** Jarak antarhuruf watermark (kapital berjarak lebih lebar, seperti tulisan lokasi). */
+export const wmTrack = (face: WmFace) => (face.caps ? 5 : face.track);
+/** Teks watermark sesuai gaya (kapital bila gaya kapital). */
+export const wmLabel = (face: WmFace, text: string) => (face.caps ? text.toUpperCase() : text);
+
+/** Pasang font watermark. `size` = ukuran dasar template; dikecilkan untuk gaya kapital. Mengembalikan ukuran akhir. */
 export function setWmFont(ctx: Ctx, face: WmFace, size: number, s: number) {
-  ctx.font = `${face.style} ${face.weight} ${size * face.scale}px ${face.family}`;
-  spacing(ctx, face.track * s);
+  const px = size * face.scale * (face.caps ? 0.72 : 1) * (face.sizeK ?? 1);
+  const weight = face.caps ? Math.min(face.weight, 500) : face.weight;
+  ctx.font = `${face.style} ${weight} ${px}px ${face.family}`;
+  spacing(ctx, wmTrack(face) * s);
+  return px;
 }
 
 export function srcSize(src: Src) {
@@ -170,6 +185,7 @@ export function cornerWatermark(
   if (!text) return;
   ctx.save();
   setWmFont(ctx, face, (opts.size ?? 30) * s, s);
+  text = wmLabel(face, text);
   ctx.textAlign = opts.align ?? 'right';
   ctx.textBaseline = opts.baseline ?? 'alphabetic';
   ctx.fillStyle = opts.color ?? 'rgba(255,255,255,0.92)';
@@ -185,6 +201,7 @@ export function cornerWatermark(
 export function centerWatermark(ctx: Ctx, text: string, r: Rect, s: number, face: WmFace) {
   if (!text) return;
   ctx.save();
+  text = wmLabel(face, text);
   let size = 56 * s;
   setWmFont(ctx, face, size, s);
   while (size > 20 * s && ctx.measureText(text).width > r.w * 0.8) {

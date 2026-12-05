@@ -1,5 +1,6 @@
 import {
   wmFace,
+  wmLabel,
   setWmFont,
   centerWatermark,
   cornerWatermark,
@@ -574,6 +575,7 @@ function yellowTab(ctx: Ctx, text: string, right: number, bottom: number, s: num
   if (!text) return;
   ctx.save();
   setWmFont(ctx, { ...face, weight: Math.max(face.weight, face.scale > 1.2 ? 400 : 700) }, 26 * s, s);
+  text = wmLabel(face, text);
   const h = 52 * s;
   const w = ctx.measureText(text).width + 40 * s;
   ctx.fillStyle = bg;

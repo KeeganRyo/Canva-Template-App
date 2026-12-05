@@ -20,12 +20,25 @@ export interface Listing {
 
 export type SizeKey = '3:4' | '4:5' | '1:1' | '9:16';
 export type HargaFormat = 'lengkap' | 'singkat';
-export type WmPos = 'pojok' | 'tengah';
+export type WmPos = 'pojok' | 'tengah'; // dipakai template (pojok = posisi bawaan template)
+export type WmPlace =
+  | 'otomatis'
+  | 'kiri-atas'
+  | 'tengah-atas'
+  | 'kanan-atas'
+  | 'kiri-bawah'
+  | 'tengah-bawah'
+  | 'kanan-bawah'
+  | 'tengah'
+  | 'pola';
+export type WmSize = 'kecil' | 'sedang' | 'besar';
 
 export interface Settings {
   size: SizeKey;
   watermark: string;
-  wmPos: WmPos;
+  wmPos: WmPlace | 'pojok'; // 'pojok' = nilai lama, sama dengan otomatis
+  wmCaps: boolean; // gaya kapital kecil berjarak (seperti tulisan lokasi)
+  wmSize: WmSize;
   wmFont: WmFontKey | 'auto';
   template: TemplateId;
   font: FontKey | 'auto';
@@ -80,7 +93,9 @@ export const EMPTY_LISTING: Listing = {
 export const DEFAULT_SETTINGS: Settings = {
   size: '3:4',
   watermark: '@live_property',
-  wmPos: 'pojok',
+  wmPos: 'otomatis',
+  wmCaps: true,
+  wmSize: 'sedang',
   wmFont: 'auto',
   template: 'signature',
   font: 'auto',

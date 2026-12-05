@@ -502,6 +502,38 @@ h1 {
   background: var(--gold-soft);
 }
 
+.pos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.pos-grid button {
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 8px 4px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+}
+.pos-grid .pos-icon {
+  font-size: 18px;
+  line-height: 1;
+  color: var(--text);
+}
+.pos-grid small {
+  font-size: 11px;
+  font-weight: 600;
+}
+.pos-grid button.on {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--text);
+}
+
 .wm-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

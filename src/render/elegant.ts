@@ -1,4 +1,6 @@
 import {
+  wmLabel,
+  wmTrack,
   wmFace,
   setWmFont,
   centerWatermark,
@@ -199,7 +201,7 @@ export const prestige: TemplateDef = {
       ctx.shadowColor = 'rgba(0,0,0,0.55)';
       ctx.shadowBlur = 12 * s;
       ctx.textBaseline = 'middle';
-      centered(ctx, wm.text, cx, f.top + 12 * s, (wm.face ? face.track : 3) * s);
+      centered(ctx, wmLabel(face, wm.text), cx, f.top + 12 * s, wmTrack(face) * s);
       ctx.restore();
     }
     return full;

@@ -11,6 +11,8 @@ import {
   vGradient,
   withShadow,
   wmFace,
+  wmLabel,
+  wmTrack,
   type Ctx,
   type Rect,
   type Src,
@@ -206,7 +208,7 @@ function ivoryWatermarkBelow(ctx: Ctx, text: string, cx: number, y: number, s: n
   const face = wmFace(wm, ft);
   setWmFont(ctx, face, 24 * s, s);
   ctx.fillStyle = INK;
-  centered(ctx, text, cx, y, (wm.face ? face.track : 3) * s);
+  centered(ctx, wmLabel(face, text), cx, y, wmTrack(face) * s);
   ctx.restore();
 }
 
@@ -530,7 +532,7 @@ export const serenade: TemplateDef = {
       ctx.shadowColor = 'rgba(0,0,0,0.55)';
       ctx.shadowBlur = 12 * s;
       ctx.textBaseline = 'middle';
-      centered(ctx, wm.text, cx, f.top + 12 * s, (wm.face ? face.track : 3) * s);
+      centered(ctx, wmLabel(face, wm.text), cx, f.top + 12 * s, wmTrack(face) * s);
       ctx.restore();
     }
     return full;

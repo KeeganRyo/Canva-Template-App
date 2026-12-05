@@ -90,6 +90,9 @@ export interface WmFace {
   style: 'normal' | 'italic';
   scale: number; // font sambung terlihat lebih kecil, jadi diperbesar
   track: number; // jarak antarhuruf (px pada lebar 1080)
+  script?: boolean; // huruf sambung: tidak dikapitalkan
+  caps?: boolean; // gaya kapital kecil berjarak
+  sizeK?: number; // pengali ukuran (kecil/sedang/besar)
 }
 
 export type WmFontKey = 'jost' | 'montserrat' | 'inter' | 'cinzel' | 'italiana' | 'baskerville' | 'cormorant' | 'greatvibes' | 'pinyon';
@@ -102,8 +105,8 @@ export const WM_FONTS: Record<WmFontKey, { name: string; face: WmFace }> = {
   italiana: { name: 'Italiana', face: { family: `Italiana${SERIF}`, weight: 400, style: 'normal', scale: 1.1, track: 2 } },
   baskerville: { name: 'Baskerville Italic', face: { family: `"Libre Baskerville"${SERIF}`, weight: 400, style: 'italic', scale: 1, track: 0.5 } },
   cormorant: { name: 'Cormorant Italic', face: { family: `"Cormorant Garamond"${SERIF}`, weight: 500, style: 'italic', scale: 1.2, track: 0.5 } },
-  greatvibes: { name: 'Great Vibes', face: { family: `"Great Vibes", cursive`, weight: 400, style: 'normal', scale: 1.45, track: 0 } },
-  pinyon: { name: 'Pinyon Script', face: { family: `"Pinyon Script", cursive`, weight: 400, style: 'normal', scale: 1.3, track: 0 } },
+  greatvibes: { name: 'Great Vibes', face: { family: `"Great Vibes", cursive`, weight: 400, style: 'normal', scale: 1.45, track: 0, script: true } },
+  pinyon: { name: 'Pinyon Script', face: { family: `"Pinyon Script", cursive`, weight: 400, style: 'normal', scale: 1.3, track: 0, script: true } },
 };
 
 /** Watermark "ikut template": font teks kecil template, tebal 600. */
