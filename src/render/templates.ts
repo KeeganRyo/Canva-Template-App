@@ -19,7 +19,7 @@ import {
   type Slide,
   type Watermark,
 } from './draw';
-import type { FontKey, FontPair, WmFace } from './fonts';
+import { numF, numW, type FontKey, type FontPair, type WmFace } from './fonts';
 import type { Model } from './model';
 import { hairline, noir, prestige, tail } from './elegant';
 import { atelier, cartouche, ivory, serenade } from './elegant2';
@@ -182,7 +182,7 @@ const elegan: Template = {
     let priceBase = 0;
     let priceSize = 0;
     if (m.price) {
-      priceSize = fitFont(ctx, m.price, ft.dWeight, ft.display, (ft.condensed ? 72 : 56) * s, 30 * s, cw * 0.7);
+      priceSize = fitFont(ctx, m.price, numW(ft), numF(ft), (ft.condensed ? 72 : 56) * s, 30 * s, cw * 0.7);
       priceBase = cur - 4 * s;
       cur = priceBase - capH(priceSize) - 34 * s;
     }
@@ -234,7 +234,7 @@ const elegan: Template = {
 
     if (m.price) {
       spacing(ctx, 0);
-      setFont(ctx, ft.dWeight, priceSize, ft.display);
+      setFont(ctx, numW(ft), priceSize, numF(ft));
       ctx.fillStyle = GOLD;
       ctx.fillText(m.price, pad, priceBase);
       if (m.per) {
@@ -317,7 +317,7 @@ const minimal: Template = {
       setFont(ctx, 500, 22 * s, ft.body);
       perW = ctx.measureText(m.per).width + 10 * s;
     }
-    if (m.price) priceSize = fitFont(ctx, m.price, ft.dWeight, ft.display, (ft.condensed ? 66 : 50) * s, 26 * s, cw * 0.62 - perW);
+    if (m.price) priceSize = fitFont(ctx, m.price, numW(ft), numF(ft), (ft.condensed ? 66 : 50) * s, 26 * s, cw * 0.62 - perW);
     const row1H = Math.max(badgeH, priceSize);
 
     const title = ft.condensed ? m.title.toUpperCase() : m.title;
@@ -365,7 +365,7 @@ const minimal: Template = {
         ctx.fillStyle = MUTED;
         ctx.fillText(m.per, W - pad, base);
       }
-      setFont(ctx, ft.dWeight, priceSize, ft.display);
+      setFont(ctx, numW(ft), priceSize, numF(ft));
       ctx.fillStyle = TXT;
       ctx.fillText(m.price, W - pad - perW, base);
       ctx.textAlign = 'left';
@@ -526,7 +526,7 @@ const bold: Template = {
     // --- Label harga menimpa batas pita ---
     if (m.price) {
       spacing(ctx, ft.condensed ? 1 * s : 0);
-      const ps = fitFont(ctx, m.price, ft.condensed ? ft.dWeight : 800, ft.display, (ft.condensed ? 78 : 56) * s, 30 * s, cw * 0.7);
+      const ps = fitFont(ctx, m.price, ft.script ? 500 : ft.condensed ? ft.dWeight : 800, numF(ft), (ft.condensed ? 78 : 56) * s, 30 * s, cw * 0.7);
       const pw = ctx.measureText(m.price).width;
       let perW = 0;
       if (m.per) {
@@ -540,7 +540,7 @@ const bold: Template = {
       ctx.fillRect(pad, ty, pw + perW + 64 * s, th);
       const base = ty + th / 2 + capH(ps) / 2;
       spacing(ctx, ft.condensed ? 1 * s : 0);
-      setFont(ctx, ft.condensed ? ft.dWeight : 800, ps, ft.display);
+      setFont(ctx, ft.script ? 500 : ft.condensed ? ft.dWeight : 800, ps, numF(ft));
       ctx.fillStyle = D;
       ctx.fillText(m.price, pad + 32 * s, base);
       if (m.per) {
@@ -639,7 +639,7 @@ const frame: Template = {
     let priceW = 0;
     let perW = 0;
     if (m.price) {
-      priceSize = fitFont(ctx, m.price, ft.dWeight, ft.display, (ft.condensed ? 70 : 52) * s, 28 * s, cw * 0.42);
+      priceSize = fitFont(ctx, m.price, numW(ft), numF(ft), (ft.condensed ? 70 : 52) * s, 28 * s, cw * 0.42);
       priceW = ctx.measureText(m.price).width;
     }
     if (m.per) {
@@ -686,7 +686,7 @@ const frame: Template = {
     if (m.price) {
       ctx.textAlign = 'right';
       spacing(ctx, 0);
-      setFont(ctx, ft.dWeight, priceSize, ft.display);
+      setFont(ctx, numW(ft), priceSize, numF(ft));
       ctx.fillStyle = INK;
       ctx.fillText(m.price, W - mg, lastBase);
       if (m.per) {
@@ -702,8 +702,8 @@ const frame: Template = {
       ctx.fillRect(mg, specTop, cw, 2 * s);
       specsRow(ctx, m.specs, mg, specTop, cw, specH, {
         s,
-        valueFamily: ft.display,
-        valueWeight: ft.dWeight,
+        valueFamily: numF(ft),
+        valueWeight: numW(ft),
         valueSize: (ft.condensed ? 50 : 40) * s,
         valueColor: INK,
         labelFamily: ft.body,

@@ -83,6 +83,10 @@ export async function loadAllFonts(): Promise<void> {
   await Promise.allSettled(faces.map((f) => document.fonts.load(f)));
 }
 
+/** Font untuk angka (harga, spesifikasi): huruf sambung sulit dibaca untuk angka, jadi pakai font teks. */
+export const numF = (ft: FontPair) => (ft.script ? ft.body : ft.display);
+export const numW = (ft: FontPair) => (ft.script ? 500 : ft.dWeight);
+
 /* ---------- Font watermark ---------- */
 export interface WmFace {
   family: string;

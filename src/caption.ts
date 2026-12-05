@@ -1,5 +1,5 @@
 import { waDisplay } from './contact';
-import { formatHarga } from './render';
+import { formatHarga, periodText } from './render';
 import type { Listing, Settings } from './types';
 
 /**
@@ -76,9 +76,9 @@ export function buildCaption(L: Listing, S: Settings): string {
   }
 
   // Harga (opsional)
-  const price = S.captionPrice ? formatHarga(L.harga, S.harga) : '';
+  const price = S.captionPrice ? formatHarga(L.harga, S.harga, L.mataUang ?? 'IDR') : '';
   if (price) {
-    const per = sewa && L.per ? (en ? (L.per === 'bulan' ? ' / month' : ' / year') : ` / ${L.per}`) : '';
+    const per = sewa && periodText(L.per) ? ` ${periodText(L.per)}` : '';
     out.push('');
     out.push(`💰 ${price}${per}`);
   }

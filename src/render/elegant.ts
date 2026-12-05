@@ -18,7 +18,7 @@ import {
   type Slide,
   type Watermark,
 } from './draw';
-import type { FontKey, FontPair } from './fonts';
+import { numF, numW, type FontKey, type FontPair } from './fonts';
 import type { Model } from './model';
 
 /**
@@ -365,7 +365,7 @@ export const noir: TemplateDef = {
     let priceText = m.price;
     if (priceText && m.per) priceText += ` ${m.per}`;
     let priceSize = 0;
-    if (priceText) priceSize = fitTracked(ctx, priceText, ft.dWeight, ft.display, (ft.condensed ? 60 : 44) * s, 24 * s, cw, 0.5 * s);
+    if (priceText) priceSize = fitTracked(ctx, priceText, numW(ft), numF(ft), (ft.condensed ? 60 : 44) * s, 24 * s, cw, 0.5 * s);
     const specs = specLine(m).toUpperCase();
     let specsSize = 0;
     if (specs) specsSize = fitTracked(ctx, specs, 500, ft.body, 18 * s, 11 * s, cw, 3 * s);
@@ -424,7 +424,7 @@ export const noir: TemplateDef = {
     }
     if (priceText) {
       y += 34 * s + capH(priceSize);
-      setFont(ctx, ft.dWeight, priceSize, ft.display);
+      setFont(ctx, numW(ft), priceSize, numF(ft));
       ctx.fillStyle = CHAMPAGNE;
       centered(ctx, priceText, cx, y, 0.5 * s);
     }

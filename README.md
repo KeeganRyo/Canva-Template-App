@@ -25,7 +25,7 @@ Semua proses berjalan di browser: tanpa server, tanpa login, dan foto tidak di-u
 | Ukuran | 3:4 (feed, 1080×1440), 4:5 (feed, 1080×1350), 1:1 (1080×1080), 9:16 (story, 1080×1920, dengan jarak aman dari UI Instagram) |
 | Preview menempel di atas | Di HP, preview selalu terlihat saat mengisi form. Saat mengetik, preview otomatis mengecil |
 | Urutan & posisi foto | Pilih foto di strip, geser kiri/kanan, “Jadikan cover”, atau “Atur posisi” lalu geser fotonya |
-| Harga otomatis | `13500000000` → **IDR 13,500,000,000** (lengkap) atau **Rp 13,5 M** (singkat), plus `/ bulan` atau `/ tahun` untuk sewa |
+| Harga otomatis | Mata uang **IDR** atau **USD**. `13500000000` → **IDR 13,500,000,000** / **Rp 13,5 M**; `850k` → **USD 850,000** / **$850K**. Periode sewa: / month, per month, / mo, / year, per year, / yr, / week, / night, / bulan, / tahun. Sebelumnya: plus `/ bulan` atau `/ tahun` untuk sewa |
 | Tersimpan otomatis | Data form & pengaturan diingat di browser |
 
 ## Menjalankan di komputer

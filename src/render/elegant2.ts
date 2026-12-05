@@ -30,7 +30,7 @@ import {
   tail,
   type TemplateDef,
 } from './elegant';
-import type { FontPair } from './fonts';
+import { numF, numW, type FontPair } from './fonts';
 
 /**
  * Template elegan seri kedua: Cartouche, Ivory, Atelier, Serenade.
@@ -254,7 +254,7 @@ export const ivory: TemplateDef = {
     let priceBase = 0;
     let priceSize = 0;
     if (priceText) {
-      priceSize = fitTracked(ctx, priceText, ft.dWeight, ft.display, (ft.script ? 54 : 40) * s, 22 * s, cw, 0.5 * s);
+      priceSize = fitTracked(ctx, priceText, numW(ft), numF(ft), (ft.script ? 54 : 40) * s, 22 * s, cw, 0.5 * s);
       priceBase = cur;
       cur -= capH(priceSize) + 26 * s;
     }
@@ -299,7 +299,7 @@ export const ivory: TemplateDef = {
     }
     ornament(ctx, cx, ruleY, s, BRASS, 56);
     if (priceText) {
-      setFont(ctx, ft.dWeight, priceSize, ft.display);
+      setFont(ctx, numW(ft), priceSize, numF(ft));
       ctx.fillStyle = INK;
       centered(ctx, priceText, cx, priceBase, 0.5 * s);
     }
@@ -364,8 +364,8 @@ export const atelier: TemplateDef = {
     let priceText = m.price;
     if (priceText && m.per) priceText += ` ${m.per}`;
     if (priceText) {
-      const ps = fitTracked(ctx, priceText, ft.dWeight, ft.display, (ft.script ? 50 : ft.condensed ? 50 : 38) * s, 16 * s, maxW, 0.5 * s);
-      setFont(ctx, ft.dWeight, ps, ft.display);
+      const ps = fitTracked(ctx, priceText, numW(ft), numF(ft), (ft.script ? 50 : ft.condensed ? 50 : 38) * s, 16 * s, maxW, 0.5 * s);
+      setFont(ctx, numW(ft), ps, numF(ft));
       ctx.fillStyle = CHAMPAGNE;
       ctx.fillText(priceText, x, cur);
       cur -= capH(ps) + 40 * s;

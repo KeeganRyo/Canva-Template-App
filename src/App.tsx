@@ -4,6 +4,8 @@ import {
   FONTS,
   autoLabel,
   formatHarga,
+  periodText,
+  PERIODS,
   loadAllFonts,
   placeholderPhoto,
   renderClosing,
@@ -340,7 +342,8 @@ export default function App() {
 
   const currentFont = resolveFont(settings);
   const wmPlace: WmPlace = settings.wmPos === 'pojok' ? 'otomatis' : settings.wmPos;
-  const hargaPreview = formatHarga(listing.harga, settings.harga);
+  const cur = listing.mataUang ?? 'IDR';
+  const hargaPreview = formatHarga(listing.harga, settings.harga, cur);
   const sampleSrc = sample?.preview ?? placeholderPhoto();
 
   return (
@@ -627,24 +630,43 @@ export default function App() {
                 <span className="label">Fasilitas lain (untuk caption)</span>
                 <input value={listing.fitur} onChange={field('fitur')} placeholder="private lift, a balcony, service area" />
               </label>
+              <div className="field">
+                <span className="label">Mata uang</span>
+                <div className="seg">
+                  {(['IDR', 'USD'] as const).map((c) => (
+                    <button key={c} className={cur === c ? 'on' : ''} onClick={() => set('mataUang', c)}>
+                      {c === 'IDR' ? 'IDR · Rupiah' : 'USD · Dollar'}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <label className="field">
-                <span className="label">Harga</span>
-                <input inputMode="decimal" value={listing.harga} onChange={field('harga')} placeholder="13500000000" />
-                {hargaPreview && <span className="hint">Tampil sebagai: {hargaPreview}{listing.tipe === 'DISEWAKAN' && listing.per ? ` / ${listing.per}` : ''}</span>}
+                <span className="label">Harga ({cur})</span>
+                <input
+                  inputMode="decimal"
+                  value={listing.harga}
+                  onChange={field('harga')}
+                  placeholder={cur === 'USD' ? '850000 atau 850k / 1.2m' : '13500000000'}
+                />
+                {hargaPreview && (
+                  <span className="hint">
+                    Tampil sebagai: {hargaPreview}
+                    {listing.tipe === 'DISEWAKAN' && periodText(listing.per) ? ` ${periodText(listing.per)}` : ''}
+                  </span>
+                )}
               </label>
               {listing.tipe === 'DISEWAKAN' && (
                 <div className="field">
                   <span className="label">Periode sewa</span>
-                  <div className="seg">
-                    {[
-                      ['bulan', '/ bulan'],
-                      ['tahun', '/ tahun'],
-                      ['', 'Tanpa'],
-                    ].map(([v, l]) => (
-                      <button key={v} className={listing.per === v ? 'on' : ''} onClick={() => set('per', v)}>
-                        {l}
+                  <div className="chips">
+                    {PERIODS.map((p) => (
+                      <button key={p} className={`chip ${periodText(listing.per) === p ? 'on' : ''}`} onClick={() => set('per', p)}>
+                        {p}
                       </button>
                     ))}
+                    <button className={`chip ${!periodText(listing.per) ? 'on' : ''}`} onClick={() => set('per', '')}>
+                      Tanpa
+                    </button>
                   </div>
                 </div>
               )}
@@ -720,8 +742,8 @@ export default function App() {
                 <div className="seg">
                   {(
                     [
-                      ['lengkap', 'IDR 13,500,000,000'],
-                      ['singkat', 'Rp 13,5 M'],
+                      ['lengkap', cur === 'USD' ? 'USD 850,000' : 'IDR 13,500,000,000'],
+                      ['singkat', cur === 'USD' ? '$850K' : 'Rp 13,5 M'],
                     ] as const
                   ).map(([v, l]) => (
                     <button key={v} className={settings.harga === v ? 'on' : ''} onClick={() => setS('harga', v)}>

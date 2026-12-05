@@ -15,11 +15,13 @@ export interface Listing {
   furnish: string; // Full / Semi / Unfurnished
   fitur: string; // fasilitas lain untuk caption, mis. "private lift, a balcony"
   harga: string;
-  per: string; // '' | 'bulan' | 'tahun' (khusus disewakan)
+  mataUang: Currency;
+  per: string; // teks periode sewa persis seperti tampil, mis. "/ month" ('' = tanpa; nilai lama 'bulan'/'tahun' tetap didukung)
 }
 
 export type SizeKey = '3:4' | '4:5' | '1:1' | '9:16';
 export type HargaFormat = 'lengkap' | 'singkat';
+export type Currency = 'IDR' | 'USD';
 export type WmPos = 'pojok' | 'tengah'; // dipakai template (pojok = posisi bawaan template)
 export type WmPlace =
   | 'otomatis'
@@ -87,7 +89,8 @@ export const EMPTY_LISTING: Listing = {
   furnish: '',
   fitur: '',
   harga: '',
-  per: 'bulan',
+  mataUang: 'IDR',
+  per: '/ month',
 };
 
 export const DEFAULT_SETTINGS: Settings = {
