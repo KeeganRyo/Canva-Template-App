@@ -1,5 +1,5 @@
 import { waDisplay } from './contact';
-import { formatHarga, periodText } from './render';
+import { formatHarga, periodText, unitText } from './render';
 import type { Listing, Settings } from './types';
 
 /**
@@ -55,7 +55,7 @@ export function buildCaption(L: Listing, S: Settings): string {
   const luas = L.luas.trim();
   const kt = L.kt.trim();
   const km = L.km.trim();
-  if (L.unit.trim()) b1.push(L.unit.trim());
+  if (unitText(L)) b1.push(unitText(L));
   if (luas) b1.push(isNum(luas) ? `${luas}${en ? 'sqm' : 'm²'}` : luas);
   if (kt) b1.push(en ? `${kt} Bedroom${kt === '1' ? '' : 's'}` : `${kt} Kamar Tidur`);
   if (km) b1.push(en ? `${km} Bathroom${km === '1' ? '' : 's'}` : `${km} Kamar Mandi`);

@@ -4,6 +4,7 @@ import {
   FONTS,
   autoLabel,
   formatHarga,
+  unitText,
   periodText,
   PERIODS,
   loadAllFonts,
@@ -57,7 +58,7 @@ function useStored<T extends object>(key: string, initial: T) {
 }
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const UNITS = ['Studio', '1BR', '2BR', '3BR', 'Penthouse'];
+const UNITS = ['Studio', '1BR', '2BR', '3BR', '4BR', 'Penthouse'];
 const FURNISH = ['Full Furnished', 'Semi Furnished', 'Unfurnished'];
 const ROOMS = ['Living Room', 'Dining Room', 'Kitchen', 'Master Bedroom', 'Bedroom', 'Bathroom', 'Balcony', 'View', 'Study Room', 'Lobby', 'Swimming Pool', 'Gym'];
 const CLOSING = '__closing';
@@ -588,7 +589,16 @@ export default function App() {
                       {u}
                     </button>
                   ))}
+                  <button
+                    className={`chip ${listing.plus1 ? 'on' : ''}`}
+                    disabled={listing.unit === 'Studio'}
+                    title="Tambah kamar ART (maid's room)"
+                    onClick={() => set('plus1', !listing.plus1)}
+                  >
+                    +1 kamar ART
+                  </button>
                 </div>
+                {listing.plus1 && unitText(listing) && <span className="hint">Tampil sebagai: {unitText(listing)}</span>}
               </div>
               <label className="field">
                 <span className="label">Label di atas judul</span>

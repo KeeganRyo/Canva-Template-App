@@ -9,7 +9,7 @@ import { TEMPLATES } from './templates';
 
 export { coverRect, srcSize, type Rect, type Src } from './draw';
 export { FONTS, loadAllFonts, WM_FONTS, type FontKey, type WmFontKey } from './fonts';
-export { autoLabel, formatHarga, periodText, PERIODS } from './model';
+export { autoLabel, formatHarga, periodText, PERIODS, unitText } from './model';
 export { TEMPLATES, TEMPLATE_LIST, type TemplateId } from './templates';
 export { renderClosing } from './closing';
 

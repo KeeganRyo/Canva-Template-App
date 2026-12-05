@@ -93,6 +93,14 @@ function view(v: string) {
   return /view/i.test(t) ? t : `${t} View`;
 }
 
+/** Tipe unit untuk ditampilkan: 2BR + (+1 kamar ART) -> "2+1BR". */
+export function unitText(L: Listing): string {
+  const u = L.unit.trim();
+  if (!u || !L.plus1) return u;
+  const n = /^(\d+)\s*BR$/i.exec(u)?.[1];
+  return n ? `${n}+1BR` : `${u} +1`;
+}
+
 /** Label otomatis bila kolom label dikosongkan. */
 export function autoLabel(L: Listing) {
   return L.unit === 'Penthouse' ? 'PENTHOUSE' : 'APARTMENT';
@@ -111,7 +119,7 @@ export function buildModel(L: Listing, hargaMode: HargaFormat = 'lengkap'): Mode
     label: (L.label.trim() || autoLabel(L)).toUpperCase(),
     title: L.nama.trim() || 'Nama Apartemen',
     location: L.lokasi.trim(),
-    tags: [L.unit.trim(), L.furnish.trim(), view(L.view)].filter(Boolean),
+    tags: [unitText(L), L.furnish.trim(), view(L.view)].filter(Boolean),
     specs,
     price: formatHarga(L.harga, hargaMode, L.mataUang ?? 'IDR'),
     per: sewa && L.harga.trim() ? periodText(L.per) : '',
