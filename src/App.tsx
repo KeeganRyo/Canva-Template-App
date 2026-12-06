@@ -7,6 +7,8 @@ import {
   unitText,
   periodText,
   PERIODS,
+  PRICE_NOTES,
+  priceSuffix,
   loadAllFonts,
   placeholderPhoto,
   renderClosing,
@@ -661,10 +663,23 @@ export default function App() {
                 {hargaPreview && (
                   <span className="hint">
                     Tampil sebagai: {hargaPreview}
-                    {listing.tipe === 'DISEWAKAN' && periodText(listing.per) ? ` ${periodText(listing.per)}` : ''}
+                    {priceSuffix(listing) ? ` ${priceSuffix(listing)}` : ''}
                   </span>
                 )}
               </label>
+              <div className="field">
+                <span className="label">Keterangan harga</span>
+                <div className="chips">
+                  {PRICE_NOTES.map((n) => (
+                    <button key={n} className={`chip ${listing.hargaNote === n ? 'on' : ''}`} onClick={() => set('hargaNote', listing.hargaNote === n ? '' : n)}>
+                      {n}
+                    </button>
+                  ))}
+                  <button className={`chip ${!listing.hargaNote ? 'on' : ''}`} onClick={() => set('hargaNote', '')}>
+                    Tanpa
+                  </button>
+                </div>
+              </div>
               {listing.tipe === 'DISEWAKAN' && (
                 <div className="field">
                   <span className="label">Periode sewa</span>

@@ -24,6 +24,20 @@ const numEn = (n: number) => (Math.round(n * 100) / 100).toString();
 /** Pilihan periode sewa (teks tampil persis seperti ini). */
 export const PERIODS = ['/ month', 'per month', '/ mo', '/ year', 'per year', '/ yr', '/ week', '/ night', '/ bulan', '/ tahun'];
 
+/** Pilihan keterangan harga. */
+export const PRICE_NOTES = ['Negotiable', 'Nego', 'Best Price', 'Harga Nego'];
+
+/**
+ * Teks setelah harga: periode sewa (bila disewakan) + keterangan harga.
+ * Contoh: "/ month · Negotiable", "· Negotiable".
+ */
+export function priceSuffix(L: Listing): string {
+  if (!L.harga.trim()) return '';
+  const period = L.tipe === 'DISEWAKAN' ? periodText(L.per) : '';
+  const note = (L.hargaNote ?? '').trim();
+  return [period, note ? `· ${note}` : ''].filter(Boolean).join(' ');
+}
+
 /** Teks periode sewa; nilai lama 'bulan' / 'tahun' diubah ke "/ bulan" / "/ tahun". */
 export function periodText(per: string): string {
   const p = (per ?? '').trim();
@@ -113,7 +127,6 @@ export function buildModel(L: Listing, hargaMode: HargaFormat = 'lengkap'): Mode
   if (L.km.trim()) specs.push({ value: L.km.trim(), label: 'Kamar Mandi', chip: `${L.km.trim()} KM` });
   if (L.lantai.trim()) specs.push({ value: L.lantai.trim(), label: 'Lantai', chip: `Lt. ${L.lantai.trim()}` });
 
-  const sewa = L.tipe === 'DISEWAKAN';
   return {
     tipe: L.tipe.trim(),
     label: (L.label.trim() || autoLabel(L)).toUpperCase(),
@@ -122,6 +135,6 @@ export function buildModel(L: Listing, hargaMode: HargaFormat = 'lengkap'): Mode
     tags: [unitText(L), L.furnish.trim(), view(L.view)].filter(Boolean),
     specs,
     price: formatHarga(L.harga, hargaMode, L.mataUang ?? 'IDR'),
-    per: sewa && L.harga.trim() ? periodText(L.per) : '',
+    per: priceSuffix(L),
   };
 }

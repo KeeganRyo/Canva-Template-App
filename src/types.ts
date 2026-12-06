@@ -17,6 +17,7 @@ export interface Listing {
   fitur: string; // fasilitas lain untuk caption, mis. "private lift, a balcony"
   harga: string;
   mataUang: Currency;
+  hargaNote: string; // keterangan harga, mis. "Negotiable" ('' = tanpa)
   per: string; // teks periode sewa persis seperti tampil, mis. "/ month" ('' = tanpa; nilai lama 'bulan'/'tahun' tetap didukung)
 }
 
@@ -92,6 +93,7 @@ export const EMPTY_LISTING: Listing = {
   fitur: '',
   harga: '',
   mataUang: 'IDR',
+  hargaNote: '',
   per: '/ month',
 };
 

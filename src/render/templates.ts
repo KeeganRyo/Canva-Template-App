@@ -644,7 +644,7 @@ const frame: Template = {
     }
     if (m.per) {
       setFont(ctx, 500, 20 * s, ft.body);
-      perW = ctx.measureText(m.per).width;
+      perW = ctx.measureText(m.per.replace(/^·\s*/, '')).width;
     }
     const rightW = m.price ? Math.max(priceW, perW) + 36 * s : 0;
 
@@ -692,7 +692,7 @@ const frame: Template = {
       if (m.per) {
         setFont(ctx, 500, 20 * s, ft.body);
         ctx.fillStyle = MUTED;
-        ctx.fillText(m.per, W - mg, tagsText ? tagsBase : lastBase + 34 * s);
+        ctx.fillText(m.per.replace(/^·\s*/, ''), W - mg, tagsText ? tagsBase : lastBase + 34 * s);
       }
       ctx.textAlign = 'left';
     }

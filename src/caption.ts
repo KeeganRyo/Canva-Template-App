@@ -1,5 +1,5 @@
 import { waDisplay } from './contact';
-import { formatHarga, periodText, unitText } from './render';
+import { formatHarga, priceSuffix, unitText } from './render';
 import type { Listing, Settings } from './types';
 
 /**
@@ -78,7 +78,7 @@ export function buildCaption(L: Listing, S: Settings): string {
   // Harga (opsional)
   const price = S.captionPrice ? formatHarga(L.harga, S.harga, L.mataUang ?? 'IDR') : '';
   if (price) {
-    const per = sewa && periodText(L.per) ? ` ${periodText(L.per)}` : '';
+    const per = priceSuffix(L) ? ` ${priceSuffix(L)}` : '';
     out.push('');
     out.push(`💰 ${price}${per}`);
   }

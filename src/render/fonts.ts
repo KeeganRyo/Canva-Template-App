@@ -1,4 +1,5 @@
 import '@fontsource/playfair-display/700.css';
+import './fonts-ln.css'; // versi angka-kapital Playfair & Cormorant
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -55,8 +56,8 @@ export const FONTS: Record<FontKey, FontPair> = {
   couture: { name: 'Couture', hint: 'Bodoni · Jost', display: `"Bodoni Moda"${SERIF}`, dWeight: 500, body: `Jost${SANS}`, lh: 1.18 },
   royal: { name: 'Royal', hint: 'Cinzel · Jost', display: `Cinzel${SERIF}`, dWeight: 500, body: `Jost${SANS}`, lh: 1.15 },
   script: { name: 'Script', hint: 'Great Vibes · Jost', display: `"Great Vibes", cursive`, dWeight: 400, body: `Jost${SANS}`, lh: 1.5, script: true },
-  klasik: { name: 'Klasik', hint: 'Playfair · Inter', display: `"Playfair Display"${SERIF}`, dWeight: 700, body: `Inter${SANS}` },
-  mewah: { name: 'Mewah', hint: 'Cormorant · Montserrat', display: `"Cormorant Garamond"${SERIF}`, dWeight: 700, body: `Montserrat${SANS}` },
+  klasik: { name: 'Klasik', hint: 'Playfair · Inter', display: `"Playfair Display LN", "Playfair Display"${SERIF}`, dWeight: 700, body: `Inter${SANS}` },
+  mewah: { name: 'Mewah', hint: 'Cormorant · Montserrat', display: `"Cormorant Garamond LN", "Cormorant Garamond"${SERIF}`, dWeight: 700, body: `Montserrat${SANS}` },
   modern: { name: 'Modern', hint: 'Montserrat', display: `Montserrat${SANS}`, dWeight: 800, body: `Montserrat${SANS}` },
   tegas: { name: 'Tegas', hint: 'Bebas Neue · Inter', display: `"Bebas Neue"${SANS}`, dWeight: 400, body: `Inter${SANS}`, condensed: true },
   editorial: { name: 'Editorial', hint: 'DM Serif · DM Sans', display: `"DM Serif Display"${SERIF}`, dWeight: 400, body: `"DM Sans"${SANS}` },
@@ -65,9 +66,9 @@ export const FONTS: Record<FontKey, FontPair> = {
 
 export async function loadAllFonts(): Promise<void> {
   const faces = [
-    '700 40px "Playfair Display"',
+    '700 40px "Playfair Display"', '700 40px "Playfair Display LN"',
     '500 20px Inter', '600 20px Inter', '700 20px Inter',
-    '700 40px "Cormorant Garamond"',
+    '700 40px "Cormorant Garamond"', '700 40px "Cormorant Garamond LN"',
     '500 20px Montserrat', '600 20px Montserrat', '700 20px Montserrat', '800 20px Montserrat',
     '400 40px "Bebas Neue"',
     '400 40px "DM Serif Display"',
@@ -77,7 +78,7 @@ export async function loadAllFonts(): Promise<void> {
     '400 40px "Bodoni Moda"', '500 40px "Bodoni Moda"',
     '400 40px "Great Vibes"', '400 40px "Pinyon Script"', '400 40px Italiana',
     '400 40px Cinzel', '500 40px Cinzel', '600 40px Cinzel',
-    'italic 400 40px "Libre Baskerville"', '500 40px "Cormorant Garamond"', 'italic 500 40px "Cormorant Garamond"',
+    'italic 400 40px "Libre Baskerville"', '500 40px "Cormorant Garamond"', 'italic 500 40px "Cormorant Garamond"', 'italic 500 40px "Cormorant Garamond LN"',
     '300 20px Jost', '400 20px Jost', '500 20px Jost', '600 20px Jost', '700 20px Jost',
   ];
   await Promise.allSettled(faces.map((f) => document.fonts.load(f)));
@@ -108,7 +109,7 @@ export const WM_FONTS: Record<WmFontKey, { name: string; face: WmFace }> = {
   cinzel: { name: 'Cinzel', face: { family: `Cinzel${SERIF}`, weight: 600, style: 'normal', scale: 0.95, track: 2 } },
   italiana: { name: 'Italiana', face: { family: `Italiana${SERIF}`, weight: 400, style: 'normal', scale: 1.1, track: 2 } },
   baskerville: { name: 'Baskerville Italic', face: { family: `"Libre Baskerville"${SERIF}`, weight: 400, style: 'italic', scale: 1, track: 0.5 } },
-  cormorant: { name: 'Cormorant Italic', face: { family: `"Cormorant Garamond"${SERIF}`, weight: 500, style: 'italic', scale: 1.2, track: 0.5 } },
+  cormorant: { name: 'Cormorant Italic', face: { family: `"Cormorant Garamond LN", "Cormorant Garamond"${SERIF}`, weight: 500, style: 'italic', scale: 1.2, track: 0.5 } },
   greatvibes: { name: 'Great Vibes', face: { family: `"Great Vibes", cursive`, weight: 400, style: 'normal', scale: 1.45, track: 0, script: true } },
   pinyon: { name: 'Pinyon Script', face: { family: `"Pinyon Script", cursive`, weight: 400, style: 'normal', scale: 1.3, track: 0, script: true } },
 };
