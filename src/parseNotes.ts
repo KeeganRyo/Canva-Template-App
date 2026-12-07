@@ -63,6 +63,36 @@ export function parseNotes(text: string, current: Listing): ParseResult {
     else if (/\binc(l|luding)?\.?\s*(vat|ppn|tax|pajak)/i.test(line)) notes.add('Incl. VAT');
     if (/\bnego/i.test(line)) notes.add('Negotiable');
 
+    // Ruangan +1: study room / kamar ART
+    if (/\bstudy\b|ruang kerja/i.test(line) && !UNIT_RE.test(line.replace(/kamar/i, ''))) {
+      patch.plus1 = true;
+      patch.plus1Type = 'study';
+      return;
+    }
+    if (/maid'?s? ?room|kamar (art|pembantu|asisten)/i.test(line)) {
+      patch.plus1 = true;
+      patch.plus1Type = 'art';
+      return;
+    }
+    // Jumlah kamar tidur saja: "1 kamar tidur", "2 bedrooms"
+    const ktOnly = /^(\d)\s*(kamar tidur|kt|bedrooms?|br)\b[^\d]*$/i.exec(line);
+    if (ktOnly) {
+      patch.kt = ktOnly[1];
+      if (!current.unit && !patch.unit) patch.unit = `${ktOnly[1]}BR`;
+      return;
+    }
+    // Luas saja: "68 sqm", "Luas 120 m2"
+    const areaOnly = AREA_RE.exec(line);
+    if (areaOnly && !UNIT_RE.test(line) && !/\d{4,}/.test(line.replace(areaOnly[0], ''))) {
+      patch.luas = areaOnly[1];
+      return;
+    }
+    // Jumlah kamar mandi saja: "1 kamar mandi", "2 bathrooms"
+    const kmOnly = /^(\d)\s*(kamar mandi|km|bathrooms?|ba)\b[^\d]*$/i.exec(line);
+    if (kmOnly) {
+      patch.km = kmOnly[1];
+      return;
+    }
     // Nama: baris pertama tanpa angka
     if (i === 0 && !/\d/.test(line) && !patch.nama) {
       patch.nama = line;
@@ -108,6 +138,10 @@ export function parseNotes(text: string, current: Listing): ParseResult {
   });
 
   if (patch.nama) filled.push(`Nama: ${patch.nama}`);
+  if (patch.kt) filled.push(`Kamar tidur: ${patch.kt}${patch.unit ? ` (tipe ${patch.unit})` : ''}`);
+  if (patch.km) filled.push(`Kamar mandi: ${patch.km}`);
+  if (patch.luas && !patch.variants) filled.push(`Luas: ${patch.luas} m²`);
+  if (patch.plus1) filled.push(`+1 ${patch.plus1Type === 'study' ? 'study room' : 'kamar ART'}`);
   if (patch.lokasi) filled.push(`Lokasi: ${patch.lokasi}`);
   if (patch.lantai) filled.push(`Lantai: ${patch.lantai}`);
 

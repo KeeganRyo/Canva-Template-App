@@ -67,7 +67,13 @@ export function buildCaption(listing: Listing, S: Settings): string {
   const km = L.km.trim();
   if (!multi && unitText(L)) b1.push(unitText(L));
   if (luas) b1.push(sqm(luas));
-  if (kt) b1.push(en ? `${kt} Bedroom${kt === '1' ? '' : 's'}` : `${kt} Kamar Tidur`);
+  const extraRoom = !multi && L.plus1 && L.unit.trim() !== 'Studio'
+    ? L.plus1Type === 'study'
+      ? en ? 'Study Room' : 'Ruang Kerja'
+      : en ? "Maid's Room" : 'Kamar ART'
+    : '';
+  if (kt) b1.push(`${en ? `${kt} Bedroom${kt === '1' ? '' : 's'}` : `${kt} Kamar Tidur`}${extraRoom ? ` + ${extraRoom}` : ''}`);
+  else if (extraRoom) b1.push(`+ ${extraRoom}`);
   if (km) b1.push(en ? `${km} Bathroom${km === '1' ? '' : 's'}` : `${km} Kamar Mandi`);
 
   // Bullet 2: furnished, lantai, view, fasilitas lain (dipisah koma)

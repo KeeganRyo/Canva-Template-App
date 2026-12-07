@@ -108,7 +108,7 @@ function view(v: string) {
   return /view/i.test(t) ? t : `${t} View`;
 }
 
-/** Tipe unit untuk ditampilkan: 2BR + (+1 kamar ART) -> "2+1BR". */
+/** Tipe unit untuk ditampilkan: 1BR + (+1 study room / kamar ART) -> "1+1BR". */
 export function unitText(L: Listing): string {
   const u = L.unit.trim();
   if (!u || !L.plus1) return u;

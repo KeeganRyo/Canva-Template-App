@@ -14,7 +14,8 @@ export interface Listing {
   nama: string; // nama apartemen / judul
   lokasi: string;
   unit: string; // Studio, 1BR, 2BR, ...
-  plus1: boolean; // +1 kamar ART (maid's room): 2BR -> 2+1BR
+  plus1: boolean; // +1 ruangan: 2BR -> 2+1BR
+  plus1Type: 'art' | 'study'; // jenis ruangan +1: kamar ART (maid's room) atau study room
   luas: string; // m²
   kt: string;
   km: string;
@@ -94,6 +95,7 @@ export const EMPTY_LISTING: Listing = {
   lokasi: '',
   unit: '',
   plus1: false,
+  plus1Type: 'art',
   luas: '',
   kt: '',
   km: '',

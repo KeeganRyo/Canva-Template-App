@@ -629,14 +629,25 @@ export default function App() {
                       {u}
                     </button>
                   ))}
-                  <button
-                    className={`chip ${listing.plus1 ? 'on' : ''}`}
-                    disabled={listing.unit === 'Studio'}
-                    title="Tambah kamar ART (maid's room)"
-                    onClick={() => set('plus1', !listing.plus1)}
-                  >
-                    +1 kamar ART
-                  </button>
+                  {(
+                    [
+                      ['art', '+1 kamar ART', "Tambah kamar ART (maid's room)"],
+                      ['study', '+1 study room', 'Tambah ruang kerja (study room)'],
+                    ] as const
+                  ).map(([t, l, title]) => {
+                    const on = listing.plus1 && (listing.plus1Type ?? 'art') === t;
+                    return (
+                      <button
+                        key={t}
+                        className={`chip ${on ? 'on' : ''}`}
+                        disabled={listing.unit === 'Studio'}
+                        title={title}
+                        onClick={() => setListing((l) => ({ ...l, plus1: !on, plus1Type: t }))}
+                      >
+                        {l}
+                      </button>
+                    );
+                  })}
                 </div>
                 )}
                 {!multi && listing.plus1 && unitText(listing) && <span className="hint">Tampil sebagai: {unitText(listing)}</span>}
