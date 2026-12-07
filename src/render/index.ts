@@ -15,6 +15,7 @@ export {
   autoLabel,
   effectiveListing,
   formatHarga,
+  formatLocation,
   minPriceRaw,
   multiUnits,
   periodText,

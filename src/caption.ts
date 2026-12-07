@@ -1,5 +1,5 @@
 import { waDisplay } from './contact';
-import { effectiveListing, formatHarga, multiUnits, priceSuffix, unitText, variantUnitText } from './render';
+import { effectiveListing, formatHarga, formatLocation, multiUnits, priceSuffix, unitText, variantUnitText } from './render';
 import type { Listing, Settings } from './types';
 
 /**
@@ -51,7 +51,8 @@ export function buildCaption(listing: Listing, S: Settings): string {
 
   // Nama + lokasi
   if (L.nama.trim()) out.push(L.nama.trim().toUpperCase());
-  if (L.lokasi.trim()) out.push(`${en ? 'Location' : 'Lokasi'}: ${L.lokasi.trim()}`);
+  const lokasi = formatLocation(L.lokasi);
+  if (lokasi) out.push(`${en ? 'Location' : 'Lokasi'}: ${lokasi}`);
 
   // Bullet 1: unit · luas · KT · KM  (beberapa tipe unit: satu baris per tipe, lihat di bawah)
   const b1: string[] = [];
@@ -120,7 +121,7 @@ export function buildCaption(listing: Listing, S: Settings): string {
   }
 
   // Hashtag: #nama #lokasilengkap / #apartmentforsale / #[kota]property / tambahan / #bestdealprice
-  const parts = L.lokasi
+  const parts = lokasi
     .split(/\s[-–—]\s|[,/|]/)
     .map((p) => p.trim())
     .filter(Boolean);

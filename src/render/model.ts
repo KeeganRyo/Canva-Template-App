@@ -97,6 +97,40 @@ export function formatHarga(raw: string, mode: HargaFormat = 'lengkap', cur: Cur
   return `Rp ${n.toLocaleString('id-ID')}`;
 }
 
+/** Singkatan wilayah yang diperpanjang. */
+const AREA_ABBR: Record<string, string> = {
+  jaksel: 'Jakarta Selatan',
+  jakbar: 'Jakarta Barat',
+  jakpus: 'Jakarta Pusat',
+  jakut: 'Jakarta Utara',
+  jaktim: 'Jakarta Timur',
+};
+/** Singkatan yang selalu ditulis kapital. */
+const KEEP_UPPER = new Set(['scbd', 'bsd', 'pik', 'cbd', 'tb', 'gbk', 'ui', 'dki', 'jl', 'rt', 'rw']);
+
+/**
+ * Rapikan penulisan lokasi: "kebayoran lama - jakarta selatan" -> "Kebayoran Lama - Jakarta Selatan".
+ * Singkatan (SCBD, BSD, PIK) tetap kapital; "jaksel" -> "Jakarta Selatan";
+ * kata dengan huruf campuran (mis. "McKinley") dibiarkan apa adanya.
+ */
+export function formatLocation(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(/(\s+|[-–—/,|()])/)
+    .map((tok) => {
+      if (!tok || /^(\s+|[-–—/,|()])$/.test(tok)) return tok;
+      const lower = tok.toLowerCase();
+      const bare = lower.replace(/\.$/, '');
+      if (AREA_ABBR[bare]) return AREA_ABBR[bare];
+      if (KEEP_UPPER.has(bare)) return bare === 'jl' ? `Jl${tok.endsWith('.') ? '.' : ''}` : tok.toUpperCase();
+      if (/\d/.test(tok)) return tok;
+      if (tok === lower || tok === tok.toUpperCase()) return tok.charAt(0).toUpperCase() + lower.slice(1);
+      return tok;
+    })
+    .join('');
+}
+
 function area(v: string) {
   const t = v.trim();
   return /^[\d.,]+$/.test(t) ? `${t} m²` : t;
@@ -201,7 +235,7 @@ export function buildModel(listing: Listing, hargaMode: HargaFormat = 'lengkap')
     tipe: L.tipe.trim(),
     label: (L.label.trim() || autoLabel(L)).toUpperCase(),
     title: L.nama.trim() || 'Nama Apartemen',
-    location: L.lokasi.trim(),
+    location: L.lokasi.trim(), // cover: apa adanya (format lokasi hanya untuk caption)
     tags: [multi ? unitsJoined(multi) : unitText(L), L.furnish.trim(), view(L.view)].filter(Boolean),
     specs,
     price: multi

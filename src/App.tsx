@@ -4,6 +4,7 @@ import {
   FONTS,
   autoLabel,
   formatHarga,
+  formatLocation,
   unitText,
   periodText,
   PERIODS,
@@ -619,7 +620,10 @@ export default function App() {
               </label>
               <label className="field">
                 <span className="label">Lokasi</span>
-                <input value={listing.lokasi} onChange={field('lokasi')} placeholder="Jakarta Barat" />
+                <input value={listing.lokasi} onChange={field('lokasi')} placeholder="Kebayoran Lama - Jakarta Selatan" />
+                {listing.lokasi.trim() && formatLocation(listing.lokasi) !== listing.lokasi.trim() && (
+                  <span className="hint">Di caption: {formatLocation(listing.lokasi)}</span>
+                )}
               </label>
               <div className="field">
                 <span className="label">Tipe unit</span>
