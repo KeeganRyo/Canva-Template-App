@@ -1,5 +1,5 @@
 import { waDisplay } from './contact';
-import { effectiveListing, formatHarga, multiUnits, priceSuffix, unitText } from './render';
+import { effectiveListing, formatHarga, multiUnits, priceSuffix, unitText, variantUnitText } from './render';
 import type { Listing, Settings } from './types';
 
 /**
@@ -58,7 +58,8 @@ export function buildCaption(listing: Listing, S: Settings): string {
   const sqm = (v: string) => (isNum(v) ? `${v}${en ? 'sqm' : 'm²'}` : v);
   const suffix = priceSuffix(L) ? ` ${priceSuffix(L)}` : '';
   const rows: string[] = (multi ?? []).map((v) => {
-    const parts = [v.unit.trim(), v.luas.trim() ? sqm(v.luas.trim()) : ''];
+    const room = v.plus1 === 'study' ? (en ? 'Study Room' : 'Ruang Kerja') : v.plus1 === 'art' ? (en ? "Maid's Room" : 'Kamar ART') : '';
+    const parts = [`${variantUnitText(v)}${room ? ` (${room})` : ''}`, v.luas.trim() ? sqm(v.luas.trim()) : ''];
     if (S.captionPrice && v.harga.trim()) parts.push(`${formatHarga(v.harga, S.harga, cur)}${suffix}`);
     return `▪️ ${parts.filter(Boolean).join(' · ')}`;
   });

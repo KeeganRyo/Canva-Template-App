@@ -10,6 +10,7 @@ import {
   PRICE_NOTES,
   priceSuffix,
   multiUnits,
+  variantUnitText,
   areaRange,
   minPriceRaw,
   loadAllFonts,
@@ -655,6 +656,7 @@ export default function App() {
                   <div className="variants">
                     <div className="variant head">
                       <span>Tipe</span>
+                      <span>+1</span>
                       <span>Luas m²</span>
                       <span>Harga ({cur})</span>
                       <span />
@@ -662,6 +664,15 @@ export default function App() {
                     {variants.map((v, i) => (
                       <div className="variant" key={i}>
                         <input value={v.unit} placeholder="2BR" onChange={(e) => setVariant(i, { unit: e.target.value })} />
+                        <select
+                          value={v.plus1 ?? ''}
+                          title="+1 kamar ART / study room"
+                          onChange={(e) => setVariant(i, { plus1: e.target.value as UnitVariant['plus1'] })}
+                        >
+                          <option value="">–</option>
+                          <option value="art">+1 ART</option>
+                          <option value="study">+1 Study</option>
+                        </select>
                         <input inputMode="decimal" value={v.luas} placeholder="127" onChange={(e) => setVariant(i, { luas: e.target.value })} />
                         <input inputMode="decimal" value={v.harga} placeholder={cur === 'USD' ? '1850' : '9500000000'} onChange={(e) => setVariant(i, { harga: e.target.value })} />
                         <button className="icon danger" title="Hapus tipe ini" onClick={() => removeVariant(i)}>
@@ -671,7 +682,7 @@ export default function App() {
                     ))}
                     {multi && (
                       <span className="hint">
-                        Di cover: {[...new Set(multi.map((v) => v.unit.trim()).filter(Boolean))].join(' & ')}
+                        Di cover: {[...new Set(multi.map(variantUnitText).filter(Boolean))].join(' & ')}
                         {areaRange(multi) ? ` · ${areaRange(multi)}` : ''}
                         {minPriceRaw(multi, cur) ? ` · From ${formatHarga(minPriceRaw(multi, cur), settings.harga, cur)}` : ''}
                       </span>

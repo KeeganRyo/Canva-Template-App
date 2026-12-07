@@ -633,11 +633,12 @@ textarea.caption {
 }
 .variant {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.4fr 32px;
+  grid-template-columns: 0.9fr 1fr 0.9fr 1.25fr 32px;
   gap: 6px;
   align-items: center;
 }
-.variant input {
+.variant input,
+.variant select {
   width: 100%;
   min-width: 0;
   padding: 8px 10px;

@@ -6,6 +6,7 @@ export interface UnitVariant {
   unit: string; // "2BR"
   luas: string; // "127"
   harga: string; // "1850"
+  plus1?: '' | 'art' | 'study'; // +1 kamar ART / study room -> "2+1BR"
 }
 
 export interface Listing {

@@ -136,7 +136,8 @@ export function multiUnits(L: Listing): UnitVariant[] | null {
 export function effectiveListing(L: Listing): Listing {
   const v = activeVariants(L);
   if (v.length !== 1) return L;
-  return { ...L, unit: v[0].unit || L.unit, luas: v[0].luas || L.luas, harga: v[0].harga || L.harga };
+  const p1 = v[0].plus1 ? { plus1: true, plus1Type: v[0].plus1 } : {};
+  return { ...L, unit: v[0].unit || L.unit, luas: v[0].luas || L.luas, harga: v[0].harga || L.harga, ...p1 };
 }
 
 const toNum = (v: string) => {
@@ -154,8 +155,17 @@ export function areaRange(vs: UnitVariant[]): string {
 }
 
 /** "2BR & 3BR" dari beberapa tipe unit. */
+/** Nama tipe unit satu baris: "2BR" + (+1) -> "2+1BR". */
+export function variantUnitText(v: UnitVariant): string {
+  const u = v.unit.trim();
+  if (!u || !v.plus1) return u;
+  if (/\+\s*1/.test(u)) return u; // sudah diketik "2+1BR"
+  const n = /^(\d+)\s*BR$/i.exec(u)?.[1];
+  return n ? `${n}+1BR` : `${u} +1`;
+}
+
 export function unitsJoined(vs: UnitVariant[]): string {
-  return [...new Set(vs.map((v) => v.unit.trim()).filter(Boolean))].join(' & ');
+  return [...new Set(vs.map(variantUnitText).filter(Boolean))].join(' & ');
 }
 
 /** Harga termurah di antara tipe unit (teks mentah, untuk diformat). */
@@ -176,6 +186,14 @@ export function buildModel(listing: Listing, hargaMode: HargaFormat = 'lengkap')
   const luas = multi ? areaRange(multi) : L.luas.trim() ? area(L.luas) : '';
   if (luas) specs.push({ value: luas, label: 'Luas Unit', chip: luas });
   if (L.kt.trim()) specs.push({ value: L.kt.trim(), label: 'Kamar Tidur', chip: `${L.kt.trim()} KT` });
+  // Ruangan +1 ikut tampil di baris spesifikasi semua template (sejajar KT/KM)
+  if (!multi && L.plus1 && L.unit.trim() !== 'Studio') {
+    specs.push(
+      (L.plus1Type ?? 'art') === 'study'
+        ? { value: '1', label: 'Study Room', chip: '1 Study' }
+        : { value: '1', label: 'Kamar ART', chip: '1 ART' },
+    );
+  }
   if (L.km.trim()) specs.push({ value: L.km.trim(), label: 'Kamar Mandi', chip: `${L.km.trim()} KM` });
   if (L.lantai.trim()) specs.push({ value: L.lantai.trim(), label: 'Lantai', chip: `Lt. ${L.lantai.trim()}` });
 

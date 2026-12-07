@@ -22,6 +22,7 @@ export {
   PRICE_NOTES,
   priceSuffix,
   unitsJoined,
+  variantUnitText,
   unitText,
 } from './model';
 export { TEMPLATES, TEMPLATE_LIST, type TemplateId } from './templates';
