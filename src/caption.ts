@@ -1,5 +1,5 @@
 import { waDisplay } from './contact';
-import { formatHarga, priceSuffix, unitText } from './render';
+import { effectiveListing, formatHarga, multiUnits, priceSuffix, unitText } from './render';
 import type { Listing, Settings } from './types';
 
 /**
@@ -37,7 +37,10 @@ function viewText(v: string, en: boolean) {
   return en ? `${t} View` : `View ${t}`;
 }
 
-export function buildCaption(L: Listing, S: Settings): string {
+export function buildCaption(listing: Listing, S: Settings): string {
+  const L = effectiveListing(listing);
+  const multi = multiUnits(L);
+  const cur = L.mataUang ?? 'IDR';
   const en = S.captionLang === 'en';
   const sewa = L.tipe === 'DISEWAKAN';
   const out: string[] = [];
@@ -50,13 +53,20 @@ export function buildCaption(L: Listing, S: Settings): string {
   if (L.nama.trim()) out.push(L.nama.trim().toUpperCase());
   if (L.lokasi.trim()) out.push(`${en ? 'Location' : 'Lokasi'}: ${L.lokasi.trim()}`);
 
-  // Bullet 1: unit · luas · KT · KM
+  // Bullet 1: unit · luas · KT · KM  (beberapa tipe unit: satu baris per tipe, lihat di bawah)
   const b1: string[] = [];
-  const luas = L.luas.trim();
+  const sqm = (v: string) => (isNum(v) ? `${v}${en ? 'sqm' : 'm²'}` : v);
+  const suffix = priceSuffix(L) ? ` ${priceSuffix(L)}` : '';
+  const rows: string[] = (multi ?? []).map((v) => {
+    const parts = [v.unit.trim(), v.luas.trim() ? sqm(v.luas.trim()) : ''];
+    if (S.captionPrice && v.harga.trim()) parts.push(`${formatHarga(v.harga, S.harga, cur)}${suffix}`);
+    return `▪️ ${parts.filter(Boolean).join(' · ')}`;
+  });
+  const luas = multi ? '' : L.luas.trim();
   const kt = L.kt.trim();
   const km = L.km.trim();
-  if (unitText(L)) b1.push(unitText(L));
-  if (luas) b1.push(isNum(luas) ? `${luas}${en ? 'sqm' : 'm²'}` : luas);
+  if (!multi && unitText(L)) b1.push(unitText(L));
+  if (luas) b1.push(sqm(luas));
   if (kt) b1.push(en ? `${kt} Bedroom${kt === '1' ? '' : 's'}` : `${kt} Kamar Tidur`);
   if (km) b1.push(en ? `${km} Bathroom${km === '1' ? '' : 's'}` : `${km} Kamar Mandi`);
 
@@ -69,18 +79,28 @@ export function buildCaption(L: Listing, S: Settings): string {
   const fitur = L.fitur.trim().replace(/^[,\s]+|[,\s]+$/g, '');
   if (fitur) b2.push(fitur);
 
-  if (b1.length || b2.length) {
+  if (rows.length || b1.length || b2.length) {
     out.push('');
+    rows.forEach((r) => out.push(r));
     if (b1.length) out.push(`▪️ ${b1.join(' · ')}`);
     if (b2.length) out.push(`▪️ ${b2.join(', ')}`);
   }
 
-  // Harga (opsional)
-  const price = S.captionPrice ? formatHarga(L.harga, S.harga, L.mataUang ?? 'IDR') : '';
+  // Harga (opsional; untuk beberapa tipe unit, harga sudah ada di tiap baris)
+  const price = S.captionPrice && !multi ? formatHarga(L.harga, S.harga, cur) : '';
   if (price) {
-    const per = priceSuffix(L) ? ` ${priceSuffix(L)}` : '';
     out.push('');
-    out.push(`💰 ${price}${per}`);
+    out.push(`💰 ${price}${suffix}`);
+  }
+
+  // Info tambahan: satu baris = satu poin
+  const info = (L.infoTambahan ?? '')
+    .split('\n')
+    .map((l) => l.trim().replace(/^([-•*▪️]|\u25AA\uFE0F?)\s*/u, '').trim())
+    .filter(Boolean);
+  if (info.length) {
+    out.push('');
+    info.forEach((l) => out.push(`▪️ ${l}`));
   }
 
   // Kontak

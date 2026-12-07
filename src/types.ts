@@ -1,6 +1,13 @@
 import type { FontKey, WmFontKey } from './render/fonts';
 import type { TemplateId } from './render/templates';
 
+/** Satu tipe unit dalam proyek yang punya beberapa tipe (mis. 2BR 127 m² & 3BR 169 m²). */
+export interface UnitVariant {
+  unit: string; // "2BR"
+  luas: string; // "127"
+  harga: string; // "1850"
+}
+
 export interface Listing {
   tipe: string; // DIJUAL / DISEWAKAN
   label: string; // label kecil di atas judul, mis. APARTMENT / PENTHOUSE (kosong = otomatis)
@@ -17,7 +24,10 @@ export interface Listing {
   fitur: string; // fasilitas lain untuk caption, mis. "private lift, a balcony"
   harga: string;
   mataUang: Currency;
-  hargaNote: string; // keterangan harga, mis. "Negotiable" ('' = tanpa)
+  hargaNote: string; // keterangan harga, mis. "Negotiable · Excl. VAT" ('' = tanpa)
+  variants: UnitVariant[]; // beberapa tipe unit (kosong = satu tipe, pakai unit/luas/harga)
+  infoTambahan: string; // satu info per baris, tampil sebagai ▪️ di caption
+  catatan: string; // catatan pribadi: TIDAK pernah ikut ke gambar maupun caption
   per: string; // teks periode sewa persis seperti tampil, mis. "/ month" ('' = tanpa; nilai lama 'bulan'/'tahun' tetap didukung)
 }
 
@@ -94,6 +104,9 @@ export const EMPTY_LISTING: Listing = {
   harga: '',
   mataUang: 'IDR',
   hargaNote: '',
+  variants: [],
+  infoTambahan: '',
+  catatan: '',
   per: '/ month',
 };
 

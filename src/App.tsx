@@ -9,6 +9,9 @@ import {
   PERIODS,
   PRICE_NOTES,
   priceSuffix,
+  multiUnits,
+  areaRange,
+  minPriceRaw,
   loadAllFonts,
   placeholderPhoto,
   renderClosing,
@@ -24,6 +27,7 @@ import {
   type Src,
 } from './render';
 import { buildCaption } from './caption';
+import { parseNotes, type ParseResult } from './parseNotes';
 import {
   canShareFiles,
   closingToBlob,
@@ -38,7 +42,7 @@ import {
   zipFiles,
 } from './photos';
 import { InstallButton } from './pwa';
-import { DEFAULT_SETTINGS, EMPTY_LISTING, type Listing, type Photo, type Settings, type SizeKey, type WmPlace } from './types';
+import { DEFAULT_SETTINGS, EMPTY_LISTING, type Listing, type Photo, type Settings, type SizeKey, type UnitVariant, type WmPlace } from './types';
 
 function useStored<T extends object>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
@@ -137,6 +141,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<'data' | 'desain' | 'posting'>('data');
   const [captionDraft, setCaptionDraft] = useState<string | null>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [pasteResult, setPasteResult] = useState<ParseResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -341,6 +348,27 @@ export default function App() {
     setEditing(false);
     setListing((l) => ({ ...EMPTY_LISTING, tipe: l.tipe }));
     setError(null);
+  }
+
+  const variants = listing.variants ?? [];
+  const multi = multiUnits(listing);
+  const setVariant = (i: number, patch: Partial<UnitVariant>) =>
+    setListing((l) => ({ ...l, variants: (l.variants ?? []).map((v, j) => (j === i ? { ...v, ...patch } : v)) }));
+  const addVariant = () =>
+    setListing((l) => {
+      const vs = l.variants ?? [];
+      // Baris pertama diisi dari data unit yang sudah ada supaya tidak mengetik ulang
+      const first = vs.length === 0 && (l.unit || l.luas || l.harga) ? [{ unit: l.unit, luas: l.luas, harga: l.harga }] : [];
+      return { ...l, variants: [...vs, ...first, { unit: '', luas: '', harga: '' }] };
+    });
+  const removeVariant = (i: number) => setListing((l) => ({ ...l, variants: (l.variants ?? []).filter((_, j) => j !== i) }));
+  const noteTokens = (listing.hargaNote ?? '').split(' · ').map((x) => x.trim()).filter(Boolean);
+  const toggleNote = (n: string) =>
+    set('hargaNote', (noteTokens.includes(n) ? noteTokens.filter((x) => x !== n) : [...noteTokens, n]).join(' · '));
+  function applyPaste() {
+    const r = parseNotes(pasteText, listing);
+    setListing((l) => ({ ...l, ...r.patch }));
+    setPasteResult(r);
   }
 
   const currentFont = resolveFont(settings);
@@ -565,6 +593,15 @@ export default function App() {
 
           {tab === 'data' ? (
             <div className="card">
+              <button
+                className="btn paste-btn"
+                onClick={() => {
+                  setPasteResult(null);
+                  setPasteOpen(true);
+                }}
+              >
+                📋 Tempel catatan → isi otomatis
+              </button>
               <div className="field">
                 <span className="label">Status</span>
                 <div className="seg">
@@ -585,6 +622,7 @@ export default function App() {
               </label>
               <div className="field">
                 <span className="label">Tipe unit</span>
+                {!multi && (
                 <div className="chips">
                   {UNITS.map((u) => (
                     <button key={u} className={`chip ${listing.unit === u ? 'on' : ''}`} onClick={() => chooseUnit(u)}>
@@ -600,17 +638,50 @@ export default function App() {
                     +1 kamar ART
                   </button>
                 </div>
-                {listing.plus1 && unitText(listing) && <span className="hint">Tampil sebagai: {unitText(listing)}</span>}
+                )}
+                {!multi && listing.plus1 && unitText(listing) && <span className="hint">Tampil sebagai: {unitText(listing)}</span>}
+                {variants.length > 0 && (
+                  <div className="variants">
+                    <div className="variant head">
+                      <span>Tipe</span>
+                      <span>Luas m²</span>
+                      <span>Harga ({cur})</span>
+                      <span />
+                    </div>
+                    {variants.map((v, i) => (
+                      <div className="variant" key={i}>
+                        <input value={v.unit} placeholder="2BR" onChange={(e) => setVariant(i, { unit: e.target.value })} />
+                        <input inputMode="decimal" value={v.luas} placeholder="127" onChange={(e) => setVariant(i, { luas: e.target.value })} />
+                        <input inputMode="decimal" value={v.harga} placeholder={cur === 'USD' ? '1850' : '9500000000'} onChange={(e) => setVariant(i, { harga: e.target.value })} />
+                        <button className="icon danger" title="Hapus tipe ini" onClick={() => removeVariant(i)}>
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                    {multi && (
+                      <span className="hint">
+                        Di cover: {[...new Set(multi.map((v) => v.unit.trim()).filter(Boolean))].join(' & ')}
+                        {areaRange(multi) ? ` · ${areaRange(multi)}` : ''}
+                        {minPriceRaw(multi, cur) ? ` · From ${formatHarga(minPriceRaw(multi, cur), settings.harga, cur)}` : ''}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <button className="chip add-variant" onClick={addVariant}>
+                  + {variants.length ? 'Tambah tipe unit' : 'Beberapa tipe unit (mis. 2BR & 3BR)'}
+                </button>
               </div>
               <label className="field">
                 <span className="label">Label di atas judul</span>
                 <input value={listing.label} onChange={field('label')} placeholder={`${autoLabel(listing)} (otomatis)`} />
               </label>
               <div className="grid2">
-                <label className="field">
-                  <span className="label">Luas unit (m²)</span>
-                  <input inputMode="decimal" value={listing.luas} onChange={field('luas')} placeholder="45" />
-                </label>
+                {!multi && (
+                  <label className="field">
+                    <span className="label">Luas unit (m²)</span>
+                    <input inputMode="decimal" value={listing.luas} onChange={field('luas')} placeholder="45" />
+                  </label>
+                )}
                 <label className="field">
                   <span className="label">Lantai</span>
                   <input value={listing.lantai} onChange={field('lantai')} placeholder="23" />
@@ -652,6 +723,7 @@ export default function App() {
                   ))}
                 </div>
               </div>
+              {!multi && (
               <label className="field">
                 <span className="label">Harga ({cur})</span>
                 <input
@@ -667,11 +739,13 @@ export default function App() {
                   </span>
                 )}
               </label>
+              )}
               <div className="field">
                 <span className="label">Keterangan harga</span>
+                <input value={listing.hargaNote} onChange={field('hargaNote')} placeholder="mis. Negotiable · Excl. VAT" />
                 <div className="chips">
                   {PRICE_NOTES.map((n) => (
-                    <button key={n} className={`chip ${listing.hargaNote === n ? 'on' : ''}`} onClick={() => set('hargaNote', listing.hargaNote === n ? '' : n)}>
+                    <button key={n} className={`chip ${noteTokens.includes(n) ? 'on' : ''}`} onClick={() => toggleNote(n)}>
                       {n}
                     </button>
                   ))}
@@ -695,6 +769,26 @@ export default function App() {
                   </div>
                 </div>
               )}
+              <label className="field">
+                <span className="label">Info tambahan (untuk caption)</span>
+                <textarea
+                  rows={4}
+                  value={listing.infoTambahan}
+                  onChange={field('infoTambahan')}
+                  placeholder={'Satu info per baris, mis.\nCar park: 1 lot\nAdditional car park: Rp 1,000,000 / month\nBuilding management: Tokyu Land'}
+                />
+                <span className="hint">Setiap baris tampil sebagai ▪️ di caption.</span>
+              </label>
+              <label className="field private">
+                <span className="label">🔒 Catatan pribadi</span>
+                <textarea
+                  rows={4}
+                  value={listing.catatan}
+                  onChange={field('catatan')}
+                  placeholder="Info internal: unit tersisa, posisi tower, kontak owner, dll."
+                />
+                <span className="hint">Hanya untuk kamu. Tidak pernah ikut ke gambar maupun caption.</span>
+              </label>
               <p className="hint">Kolom yang kosong tidak ditampilkan di cover.</p>
             </div>
           ) : tab === 'desain' ? (
@@ -953,6 +1047,56 @@ export default function App() {
           )}
         </section>
       </main>
+
+      {pasteOpen && (
+        <div className="modal" role="dialog" aria-modal="true" onClick={() => setPasteOpen(false)}>
+          <div className="modal-card paste-card" onClick={(e) => e.stopPropagation()}>
+            <h3>Tempel catatan</h3>
+            {!pasteResult ? (
+              <>
+                <p>Tempel catatan listing (dari WhatsApp / Notes). App akan mencoba mengisi kolom secara otomatis.</p>
+                <textarea
+                  rows={10}
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder={'Lamaison Barito\nLantai 8 - lantai 12\n2BR - 127 sqm - 1850 / month excl vat\n3BR - 169 sqm - 2100 / month excl vat\nLot car park - 1 lot'}
+                />
+                <div className="caption-actions">
+                  <button className="btn primary" disabled={!pasteText.trim()} onClick={applyPaste}>
+                    Isi otomatis
+                  </button>
+                  <button className="btn ghost" onClick={() => setPasteOpen(false)}>
+                    Batal
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>Kolom yang terisi. Tolong dicek lagi di tab Data unit:</p>
+                <ul className="filled">
+                  {pasteResult.filled.map((f) => (
+                    <li key={f}>✓ {f}</li>
+                  ))}
+                  {!pasteResult.filled.length && <li>Tidak ada yang dikenali.</li>}
+                </ul>
+                {pasteResult.privateLines.length > 0 && (
+                  <>
+                    <p>🔒 Dipindah ke <b>Catatan pribadi</b> (tidak ikut posting):</p>
+                    <ul className="filled muted">
+                      {pasteResult.privateLines.map((l) => (
+                        <li key={l}>{l}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <button className="btn primary" onClick={() => setPasteOpen(false)}>
+                  Selesai
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       <footer className="actionbar">
         <span className="status">{busy ?? (photos.length ? `${photos.length} gambar · ${settings.size}` : 'Belum ada foto')}</span>

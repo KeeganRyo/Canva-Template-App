@@ -9,7 +9,21 @@ import { TEMPLATES } from './templates';
 
 export { coverRect, srcSize, type Rect, type Src } from './draw';
 export { FONTS, loadAllFonts, WM_FONTS, type FontKey, type WmFontKey } from './fonts';
-export { autoLabel, formatHarga, periodText, PERIODS, PRICE_NOTES, priceSuffix, unitText } from './model';
+export {
+  activeVariants,
+  areaRange,
+  autoLabel,
+  effectiveListing,
+  formatHarga,
+  minPriceRaw,
+  multiUnits,
+  periodText,
+  PERIODS,
+  PRICE_NOTES,
+  priceSuffix,
+  unitsJoined,
+  unitText,
+} from './model';
 export { TEMPLATES, TEMPLATE_LIST, type TemplateId } from './templates';
 export { renderClosing } from './closing';
 

@@ -1,4 +1,4 @@
-import type { Currency, HargaFormat, Listing } from '../types';
+import type { Currency, HargaFormat, Listing, UnitVariant } from '../types';
 
 export interface Spec {
   value: string; // "45 m²"
@@ -24,15 +24,16 @@ const numEn = (n: number) => (Math.round(n * 100) / 100).toString();
 /** Pilihan periode sewa (teks tampil persis seperti ini). */
 export const PERIODS = ['/ month', 'per month', '/ mo', '/ year', 'per year', '/ yr', '/ week', '/ night', '/ bulan', '/ tahun'];
 
-/** Pilihan keterangan harga. */
-export const PRICE_NOTES = ['Negotiable', 'Nego', 'Best Price', 'Harga Nego'];
+/** Pilihan keterangan harga (bisa dipilih lebih dari satu). */
+export const PRICE_NOTES = ['Negotiable', 'Nego', 'Best Price', 'Harga Nego', 'Excl. VAT', 'Incl. VAT'];
 
 /**
  * Teks setelah harga: periode sewa (bila disewakan) + keterangan harga.
  * Contoh: "/ month · Negotiable", "· Negotiable".
  */
 export function priceSuffix(L: Listing): string {
-  if (!L.harga.trim()) return '';
+  const multi = multiUnits(L);
+  if (multi ? !multi.some((v) => v.harga.trim()) : !L.harga.trim()) return '';
   const period = L.tipe === 'DISEWAKAN' ? periodText(L.per) : '';
   const note = (L.hargaNote ?? '').trim();
   return [period, note ? `· ${note}` : ''].filter(Boolean).join(' ');
@@ -120,9 +121,60 @@ export function autoLabel(L: Listing) {
   return L.unit === 'Penthouse' ? 'PENTHOUSE' : 'APARTMENT';
 }
 
-export function buildModel(L: Listing, hargaMode: HargaFormat = 'lengkap'): Model {
+/** Tipe unit yang terisi. */
+export function activeVariants(L: Listing): UnitVariant[] {
+  return (L.variants ?? []).filter((v) => v.unit.trim() || v.luas.trim() || v.harga.trim());
+}
+
+/** Beberapa tipe unit (≥ 2 baris terisi), atau null bila listing satu tipe. */
+export function multiUnits(L: Listing): UnitVariant[] | null {
+  const v = activeVariants(L);
+  return v.length >= 2 ? v : null;
+}
+
+/** Bila hanya satu baris tipe unit terisi, pakai sebagai data utama. */
+export function effectiveListing(L: Listing): Listing {
+  const v = activeVariants(L);
+  if (v.length !== 1) return L;
+  return { ...L, unit: v[0].unit || L.unit, luas: v[0].luas || L.luas, harga: v[0].harga || L.harga };
+}
+
+const toNum = (v: string) => {
+  const n = parseFloat(v.trim().replace(',', '.'));
+  return Number.isFinite(n) && /^[\d.,]+$/.test(v.trim()) ? n : null;
+};
+
+/** "127–169 m²" dari beberapa tipe unit. */
+export function areaRange(vs: UnitVariant[]): string {
+  const ns = vs.map((v) => toNum(v.luas)).filter((n): n is number => n !== null);
+  if (!ns.length) return '';
+  const lo = Math.min(...ns);
+  const hi = Math.max(...ns);
+  return lo === hi ? `${lo} m²` : `${lo}–${hi} m²`;
+}
+
+/** "2BR & 3BR" dari beberapa tipe unit. */
+export function unitsJoined(vs: UnitVariant[]): string {
+  return [...new Set(vs.map((v) => v.unit.trim()).filter(Boolean))].join(' & ');
+}
+
+/** Harga termurah di antara tipe unit (teks mentah, untuk diformat). */
+export function minPriceRaw(vs: UnitVariant[], cur: Currency): string {
+  let best: { raw: string; n: number } | null = null;
+  for (const v of vs) {
+    const n = parseHarga(v.harga, cur);
+    if (n !== null && (!best || n < best.n)) best = { raw: v.harga, n };
+  }
+  return best?.raw ?? '';
+}
+
+export function buildModel(listing: Listing, hargaMode: HargaFormat = 'lengkap'): Model {
+  const L = effectiveListing(listing);
+  const multi = multiUnits(L);
+  const cur = L.mataUang ?? 'IDR';
   const specs: Spec[] = [];
-  if (L.luas.trim()) specs.push({ value: area(L.luas), label: 'Luas Unit', chip: area(L.luas) });
+  const luas = multi ? areaRange(multi) : L.luas.trim() ? area(L.luas) : '';
+  if (luas) specs.push({ value: luas, label: 'Luas Unit', chip: luas });
   if (L.kt.trim()) specs.push({ value: L.kt.trim(), label: 'Kamar Tidur', chip: `${L.kt.trim()} KT` });
   if (L.km.trim()) specs.push({ value: L.km.trim(), label: 'Kamar Mandi', chip: `${L.km.trim()} KM` });
   if (L.lantai.trim()) specs.push({ value: L.lantai.trim(), label: 'Lantai', chip: `Lt. ${L.lantai.trim()}` });
@@ -132,9 +184,11 @@ export function buildModel(L: Listing, hargaMode: HargaFormat = 'lengkap'): Mode
     label: (L.label.trim() || autoLabel(L)).toUpperCase(),
     title: L.nama.trim() || 'Nama Apartemen',
     location: L.lokasi.trim(),
-    tags: [unitText(L), L.furnish.trim(), view(L.view)].filter(Boolean),
+    tags: [multi ? unitsJoined(multi) : unitText(L), L.furnish.trim(), view(L.view)].filter(Boolean),
     specs,
-    price: formatHarga(L.harga, hargaMode, L.mataUang ?? 'IDR'),
+    price: multi
+      ? minPriceRaw(multi, cur) && `From ${formatHarga(minPriceRaw(multi, cur), hargaMode, cur)}`
+      : formatHarga(L.harga, hargaMode, cur),
     per: priceSuffix(L),
   };
 }
