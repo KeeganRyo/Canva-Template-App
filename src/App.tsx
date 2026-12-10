@@ -28,6 +28,7 @@ import {
   type Rect,
   type Src,
 } from './render';
+import { findBuilding, forgetBuilding, loadBuildings, rememberBuilding, saveBuildings, suggestBuildings, type Building } from './buildings';
 import { buildCaption } from './caption';
 import { parseNotes, type ParseResult } from './parseNotes';
 import {
@@ -143,6 +144,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<'data' | 'desain' | 'posting'>('data');
   const [captionDraft, setCaptionDraft] = useState<string | null>(null);
+  const [buildings, setBuildings] = useState<Building[]>(() => loadBuildings());
+  const [nameFocus, setNameFocus] = useState(false);
+  const nameBlur = useRef<number>();
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [pasteResult, setPasteResult] = useState<ParseResult | null>(null);
@@ -309,13 +313,23 @@ export default function App() {
     }
   }
 
+  useEffect(() => saveBuildings(buildings), [buildings]);
+  const remember = () => setBuildings((list) => rememberBuilding(list, listing));
+  function pickBuilding(b: Building) {
+    setListing((l) => ({ ...l, nama: b.nama, lokasi: b.lokasi || l.lokasi, label: b.label || l.label }));
+    setNameFocus(false);
+  }
+  const suggestions = nameFocus ? suggestBuildings(buildings, listing.nama) : [];
+
   const downloadZip = () =>
     run('Membuat gambar…', async () => {
+      remember();
       const files = await renderAll(photos, listing, settings);
       download(await zipFiles(files), `${slug(listing)}.zip`);
     });
   const share = () =>
     run('Menyiapkan…', async () => {
+      remember();
       const files = await renderAll(photos, listing, settings);
       await navigator.share({ files, title: listing.nama || 'Listing' });
     });
@@ -328,6 +342,7 @@ export default function App() {
   const autoCaption = buildCaption(listing, settings);
   const caption = captionDraft ?? autoCaption;
   async function copyCaption() {
+    remember();
     try {
       await navigator.clipboard.writeText(caption);
     } catch {
@@ -344,6 +359,7 @@ export default function App() {
 
   function reset() {
     if ((photos.length || listing.nama) && !confirm('Mulai listing baru? Foto dan data yang sekarang akan dihapus.')) return;
+    if (listing.nama.trim()) remember();
     setPhotos([]);
     setCaptionDraft(null);
     setSelectedId(null);
@@ -369,6 +385,11 @@ export default function App() {
     set('hargaNote', (noteTokens.includes(n) ? noteTokens.filter((x) => x !== n) : [...noteTokens, n]).join(' · '));
   function applyPaste() {
     const r = parseNotes(pasteText, listing);
+    const known = r.patch.nama ? findBuilding(buildings, r.patch.nama) : undefined;
+    if (known && !r.patch.lokasi && known.lokasi) {
+      r.patch.lokasi = known.lokasi;
+      r.filled.splice(1, 0, `Lokasi: ${known.lokasi} (dari daftar apartemen)`);
+    }
     setListing((l) => ({ ...l, ...r.patch }));
     setPasteResult(r);
   }
@@ -616,11 +637,48 @@ export default function App() {
               </div>
               <label className="field">
                 <span className="label">Nama apartemen / judul</span>
-                <textarea rows={2} value={listing.nama} onChange={field('nama')} placeholder="Taman Anggrek Residences" />
+                <textarea
+                  rows={2}
+                  value={listing.nama}
+                  onChange={field('nama')}
+                  placeholder={buildings.length ? 'Ketik / pilih dari daftar…' : 'Taman Anggrek Residences'}
+                  onFocus={() => {
+                    window.clearTimeout(nameBlur.current);
+                    setNameFocus(true);
+                  }}
+                  onBlur={() => {
+                    nameBlur.current = window.setTimeout(() => setNameFocus(false), 200);
+                  }}
+                />
+                {suggestions.length > 0 && (
+                  <div className="suggest" role="listbox">
+                    {suggestions.map((b) => (
+                      <div key={b.nama} className="suggest-row">
+                        <button
+                          className="suggest-pick"
+                          role="option"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => pickBuilding(b)}
+                        >
+                          <b>{b.nama}</b>
+                          {b.lokasi && <small>{b.lokasi}</small>}
+                        </button>
+                        <button
+                          className="icon suggest-del"
+                          title="Hapus dari daftar"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => setBuildings((list) => forgetBuilding(list, b.nama))}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </label>
               <label className="field">
                 <span className="label">Lokasi</span>
-                <input value={listing.lokasi} onChange={field('lokasi')} placeholder="Kebayoran Lama - Jakarta Selatan" />
+                <input value={listing.lokasi} onChange={field('lokasi')} placeholder="Contoh: Kebayoran Lama - Jakarta Selatan" />
                 {listing.lokasi.trim() && formatLocation(listing.lokasi) !== listing.lokasi.trim() && (
                   <span className="hint">Di caption: {formatLocation(listing.lokasi)}</span>
                 )}

@@ -17,6 +17,7 @@ Semua proses berjalan di browser: tanpa server, tanpa login, dan foto tidak di-u
 | 10 pasangan font | Signature (Libre Baskerville + Jost), Couture (Bodoni Moda + Jost), Royal (Cinzel + Jost), Script (Great Vibes + Jost), Klasik, Mewah, Modern, Tegas, Editorial, Ramah. Bisa juga “Ikut template” |
 | Watermark | Gaya **kapital kecil berjarak** (seperti tulisan lokasi) atau normal; ukuran kecil/sedang/besar; 9 posisi: kiri/tengah/kanan atas, kiri/tengah/kanan bawah, otomatis, tengah besar, pola berulang. Posisi yang menabrak teks template otomatis dipindah ke posisi aman |
 | Font watermark | Ikut template, atau pilih: Jost, Montserrat, Inter, Cinzel, Italiana, Baskerville Italic, Cormorant Italic, Great Vibes, Pinyon Script |
+| Daftar apartemen | Nama + lokasi tersimpan otomatis saat download/bagikan/salin caption; ketik di kolom Nama → pilih dari dropdown, lokasi langsung terisi |
 | Tempel catatan | Tempel catatan mentah (WhatsApp/Notes) → nama, lantai, tipe unit, luas, harga, mata uang, periode, Excl. VAT, info tambahan terisi otomatis; baris internal masuk **Catatan pribadi** |
 | Beberapa tipe unit | Mis. 2BR 127 m² & 3BR 169 m²: cover menampilkan "2BR & 3BR · 127–169 m² · From USD 1,850 / month", caption satu baris per tipe |
 | Info tambahan & catatan pribadi | Info tambahan tampil sebagai ▪️ di caption; catatan pribadi tidak pernah ikut ke gambar/caption |
@@ -62,6 +63,7 @@ Semua ukuran desain ditulis untuk lebar 1080px, jadi preview dan hasil export se
 src/
   App.tsx             UI: preview, strip foto, tab Data/Desain, tombol export
   photos.ts           memuat foto, export JPG/ZIP (+ slide penutup), share
+  buildings.ts        daftar apartemen yang pernah dipakai (saran kolom Nama)
   caption.ts          pembuat caption Instagram
   parseNotes.ts       membaca catatan mentah agen → kolom listing
   contact.ts          format nomor & link WhatsApp
