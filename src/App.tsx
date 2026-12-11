@@ -640,7 +640,10 @@ export default function App() {
                 <textarea
                   rows={2}
                   value={listing.nama}
-                  onChange={field('nama')}
+                  onChange={(e) => {
+                    set('nama', e.target.value);
+                    setNameFocus(true);
+                  }}
                   placeholder={buildings.length ? 'Ketik / pilih dari daftar…' : 'Taman Anggrek Residences'}
                   onFocus={() => {
                     window.clearTimeout(nameBlur.current);

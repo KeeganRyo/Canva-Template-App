@@ -630,7 +630,9 @@ textarea.caption {
   border-radius: 10px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  overflow: hidden;
+  overflow-y: auto;
+  max-height: 280px;
+  overscroll-behavior: contain;
 }
 .suggest-row {
   display: flex;
